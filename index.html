@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayonne Packaging · Línea de producción (octubre 2011)</title>
+<meta name="claude:search" content="Simulador interactivo de la línea de producción de una imprenta de empaques del caso Bayonne Packaging. Diagrama de flujo con utilización por estación, cuello de botella, rendimientos y scrap, con palancas para turnos, setups, agrupamiento de pedidos, parciales y urgentes. Análisis de capacidad estilo tablero de operaciones.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{--bg:#f2f5f2;--card:#fff;--ink:#2e2b36;--mut:#5f6670;--line:#e6dfd3;--ok:#6f9f7c;--warn:#d9a441;--bad:#d9776b;--over:#a8483e;--acc:#b08a3e;--mag:#b08a3e;--gold:#c9a45c;--kraft:#f5e4e0;--p2:#5f8a6c;--serif:'Instrument Serif',Georgia,serif;--sans:'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:14px}
+header{padding:44px 32px 34px;background:linear-gradient(120deg,#f6e3df 0%,#e2eaf3 55%,#e3ece4 100%);color:#2e2b36;position:relative;border-bottom:1px solid #c9a45c}
+header .sub{color:#5f5b68;font-size:15px}
+header::after{content:'';position:absolute;right:32px;bottom:26px;width:90px;height:2px;background:#b08a3e}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(42px,5.2vw,68px);line-height:1;margin:0 0 12px}
+h1 i{color:#b08a3e}
+.sub{color:var(--mut);font-size:13px}
+.wrap{padding:8px 24px 40px;max-width:1400px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+h2{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.1;margin:0 0 10px;color:var(--ink)}
+h3{font-family:var(--sans)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:10px;padding:10px 12px}
+.kpi .l{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.kpi .v{font-size:23px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12px;color:var(--mut)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 11px;cursor:pointer}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:hover{border-color:var(--mag)}
+.chip{background:#f6ecd6!important;color:#8a6a2c!important}
+.hilo{background:#fff!important;color:#2e2b36!important;border:1px solid #e6dfd3;border-left:4px solid var(--gold)}
+.levers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 22px}
+.lever label{display:flex;justify-content:space-between;font-size:13px;font-weight:550}
+.lever .h{font-size:11.5px;color:var(--mut);margin-top:2px}
+input[type=range]{width:100%}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:11.5px;color:var(--mut);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+td input,td select{width:64px;font:inherit;padding:2px 4px;border:1px solid var(--line);border-radius:5px;text-align:right}
+td select{width:52px}
+tr.sel{background:#eef3f9}
+.bar{position:relative;height:9px;background:#eee;border-radius:5px;width:110px;display:inline-block;vertical-align:middle;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.pill{display:inline-block;padding:1px 7px;border-radius:10px;color:#fff;font-weight:600;font-size:12px;min-width:46px;text-align:center}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.node{cursor:pointer}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.note{border-left:4px solid var(--acc);background:#fafaf7;padding:8px 10px;border-radius:4px;font-size:13px}
+.note b{display:block;margin-bottom:3px}
+.note.sel{background:#eef3f9}
+.small{font-size:12px;color:var(--mut)}
+ul{margin:4px 0 0 18px;padding:0}
+li{margin:2px 0}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:12px;color:var(--mut)}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.tablewrap{overflow-x:auto}
+#deck .stage:fullscreen{max-width:none;border-radius:0}
+#deck .stage{position:relative;width:100%;max-width:1120px;margin:0 auto;aspect-ratio:16/9;container-type:inline-size;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.08)}
+#deck .sl{position:absolute;inset:0;padding:4cqw 5cqw 5.5cqw;display:none;flex-direction:column;gap:1.8cqw;font-size:1.95cqw;line-height:1.3;color:#2e2b36;background:#f2f5f2;font-family:var(--sans)}
+#deck .sl.on{display:flex}
+#deck .sl h2{font-family:var(--serif);font-size:3.9cqw;line-height:1.02;margin:0;font-weight:400;color:#2e2b36}
+#deck .sl h2 i{color:#b08a3e}
+#deck .sl .kick{font-size:1.2cqw;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--pc,#2e2b36)}
+#deck .sl .foot{position:absolute;left:5cqw;right:5cqw;bottom:1.8cqw;display:flex;justify-content:space-between;align-items:center;font-size:1.05cqw;color:#8a8170;border-top:1px solid #c9a45c;padding-top:.8cqw}
+#deck .cmyk{display:inline-flex;gap:.3cqw;margin-left:1cqw;vertical-align:middle}#deck .cmyk b{width:1.6cqw;height:.5cqw;display:inline-block}
+#deck .big{font-size:5.2cqw;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#deck .mid{font-size:2.7cqw;font-weight:700;line-height:1.1}
+#deck .lab{font-size:1.5cqw;color:#666}
+#deck .row{display:flex;gap:2cqw;align-items:stretch}
+#deck .box{flex:1;border-radius:1.2cqw;padding:1.6cqw 2cqw;background:#fff;display:flex;flex-direction:column;justify-content:center;gap:.6cqw}
+#deck .sl ul li{margin:.5cqw 0}
+#deck .num{display:inline-grid;place-items:center;min-width:4.2cqw;height:4.2cqw;padding:0 1cqw;border-radius:2.1cqw;color:#fff;font-weight:800;font-size:1.9cqw;background:var(--pc)}
+#deck .arrow{font-size:3cqw;color:#bbb;align-self:center}
+#deck .nav{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:10px}
+#deck .nav button{min-width:44px;min-height:40px}
+#deck .dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+#deck .dots span{width:10px;height:10px;border-radius:50%;background:#d9d6cf;cursor:pointer}
+#deck .dots span.on{background:#b08a3e}
+
+.cal{border-collapse:collapse;font-size:11.5px;width:100%}
+.cal td,.cal th{border:1px solid #e3e1db;padding:0;text-align:center;height:22px;min-width:18px}
+.cal th{background:#f6f5f1;font-weight:600;color:#555;padding:2px 3px}
+.cal td.n{text-align:left;padding:0 6px;white-space:nowrap;min-width:140px}
+.cal td.pm{font-weight:700;color:#fff;font-size:10px}
+.cal td.wk{border-left:2px solid #999}
+
+.lotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+.blk{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fff}
+.blk h3{font-size:14px;margin:0 0 6px;color:var(--acc)}
+.eq{background:#fafaf7;border-radius:6px;padding:8px 10px;margin:6px 0;font-size:13px;overflow-x:auto}
+.eq div{margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.res div{background:#f6f5f1;border-radius:6px;padding:6px 8px}
+.res b{display:block;font-size:17px}
+.res span{font-size:11.5px;color:var(--mut)}
+.chart{width:100%;height:220px;display:block}
+.tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:12px;padding:4px 7px;border-radius:5px;display:none;z-index:9}
+.lg{font-size:12px;color:var(--mut)}.lg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin:0 4px 0 10px}
+
+.pilar{margin-top:14px}
+.pilar h3{font-size:14px;margin:0 0 8px;color:var(--acc)}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:10px}
+.prop{border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:8px;padding:10px 12px;background:#fff}
+.prop .t{font-weight:650;margin-bottom:4px}
+.prop .k{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin-top:7px}
+.prop p{margin:2px 0;font-size:13px}
+.chip{display:inline-block;font-size:11.5px;background:#eef3f9;color:var(--acc);border-radius:10px;padding:1px 8px;margin:3px 4px 0 0;cursor:pointer}
+.hilo{background:var(--acc);color:#fff;border-radius:8px;padding:10px 14px;font-size:14px}
+
+
+.card{border-color:#e6dfd3;box-shadow:0 1px 3px rgba(46,43,54,.05)}
+.kpi:nth-child(4n+1){background:#f6e3df}.kpi:nth-child(4n+2){background:#e2eaf3}.kpi:nth-child(4n+3){background:#e3ece4}.kpi:nth-child(4n){background:#f6ecd6}
+.kpi{border:none;border-top:2px solid #b08a3e}
+button.on{color:#fff}
+input[type=range]{accent-color:#b08a3e}
+#deck .sl{background:#fbfaf7}
+#deck .stage{background:#fbfaf7}
+.refs{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:-4px 0 12px;font-size:12px}
+.refs .rl{color:var(--mut);margin-right:2px}
+.rp{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;color:#fff;font-weight:700;font-size:11.5px}
+.rp.e{background:#b08a3e}.rp.g{background:#5f8a6c}.rp.d{background:#d9776b}
+.refs .rw{color:var(--mut);margin-left:6px;font-style:italic}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bayonne Packaging: de apagar incendios a gestionar <i>con datos</i></h1>
+  <div class="sub">Datos de los Anexos 2 y 3 del caso. Movés palancas y el diagrama recalcula utilización, cuello de botella y flujo de piezas. Supuestos propios marcados con ⚑.</div>
+</header>
+<div class="wrap">
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card" style="padding:10px 16px"><div class="small"><b style="color:var(--ink)">Cómo se conecta todo:</b> escenarios, estaciones y mantenimiento → utilización de cada máquina (diagrama) → producción por lotes y carga del cuello → matriz de aceptación y EVA por pedido → proyección a 5 años, VAN y TIR (y el VAN vuelve arriba, en los indicadores). Costo de capital e impuesto se cargan una sola vez, en el panel de EVA.</div></div>
+  <div class="card">
+    <h2>Diagrama del proceso</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp g">5</span><span class="rp g">6</span><span class="rp g">8</span><span class="rw">datos de cada estación, cuello de botella y puntos de control de calidad</span></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>&lt; 75%</span><span><i style="background:var(--warn)"></i>75–90%</span><span><i style="background:var(--bad)"></i>90–100%</span><span><i style="background:var(--over)"></i>&gt; 100% (no alcanza)</span><span>Borde grueso = cuello de botella · ★ responsable · <b style="color:#5b36b8">QC</b> = punto de control de calidad · clic en una estación para ver sus notas</span></div>
+    <div style="overflow-x:auto"><svg id="flow" viewBox="0 0 1512 520" style="width:100%;min-width:1080px"></svg></div>
+  </div>
+
+  <div class="card">
+    <h2>Escenarios y palancas</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp g">6</span><span class="rp g">7</span><span class="rw">qué pasa con la línea si se aplican las mejoras</span></div>
+    <div class="presets">
+      <button data-p="std" class="on">Estándar (Anexo 2)</button>
+      <button data-p="real">Octubre real ⚑</button>
+      <button data-p="mejora">Ejemplo de mejora ⚑</button>
+    </div>
+    <div class="small" id="presetTxt" style="margin-bottom:10px"></div>
+    <div class="levers">
+      <div class="lever"><label>Crecimiento de demanda <span id="v_g"></span></label><input type="range" id="g" min="-20" max="50" step="1"><div class="h">Escala piezas y pedidos por igual.</div></div>
+      <div class="lever"><label>Bobst: setup <span id="v_bm"></span></label>
+        <div style="display:flex;gap:6px;margin:4px 0"><button id="bmStd">Estándar 30 min/pedido</button><button id="bmReal">Real: cambio de troquel por grupo</button></div>
+        <div class="h">El estimador rutea 30 min por pedido; el cambio real lleva 2–3 h y Quinn agrupa 6–8 pedidos (nota c, Anexo 2).</div></div>
+      <div class="lever"><label>Bobst: pedidos por grupo <span id="v_gang"></span></label><input type="range" id="gang" min="1" max="12" step="0.5"><div class="h">⚑ Espera del que abre el grupo ≈ (grupo − 1)/λ días, calibrado con "por lo general una semana" para 6–8 pedidos.</div></div>
+      <div class="lever"><label>Bobst: horas por cambio de troquel <span id="v_ch"></span></label><input type="range" id="ch" min="0.5" max="3" step="0.25"><div class="h">Caso: 2–3 h. Bajarlo = SMED.</div></div>
+      <div class="lever"><label>Parciales: setups extra en PyP <span id="v_par"></span></label><input type="range" id="par" min="0" max="120" step="1"><div class="h">⚑ Octubre: 353 despachos para 310 pedidos = 43 despachos extra.</div></div>
+      <div class="lever"><label>Urgentes que interrumpen PyP <span id="v_urg"></span></label><input type="range" id="urg" min="0" max="120" step="1"><div class="h">⚑ "Unas dos veces al día" se apura una fecha ≈ 52/mes. Cada interrupción = 1 setup extra para retomar.</div></div>
+      <div class="lever"><label>Pedidos que pasan de Royal/Queen a Staude <span id="v_mv"></span></label><input type="range" id="mv" min="0" max="40" step="1"><div class="h">⚑ Tamaño supuesto: 20.000 piezas c/u (los chicos de R/Q). Gomes: &lt; 60.000 iría a Staude.</div></div>
+      <div class="lever"><label>Piezas por plancha <span id="v_ppp"></span></label><input type="range" id="ppp" min="2" max="4" step="0.5"><div class="h">Anexo 3: promedio 3.</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Estaciones (editables)</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp g">7</span><span class="rw">setups, rendimientos y turnos de cada máquina</span></div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+    <div class="small" style="margin-top:6px">Horas disponibles por turno: 173,5 (Anexo 2: 347 h netas en octubre con dos turnos y sábados medio día). Rendimiento = piezas buenas que salen / piezas que entran (Anexo 3). Terminación usa mano de obra variable (nota f), así que se muestra en horas-hombre y no tiene utilización.</div>
+  </div>
+
+  <div class="card" id="lotes">
+    <h2>Producción por lotes: el respaldo matemático</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp g">5</span><span class="rp g">7</span><span class="rw">reglas del sistema: ventana de agrupado en Bobst y ruteo de plegado y pegado</span></div>
+    <div class="small" style="margin-bottom:8px">Usa el estado actual del modelo (demanda, rendimientos, turnos, setups). Lo que muevas acá también mueve el diagrama. Notación: D = demanda por máquina, S = setup por lote, p = tiempo por unidad, B = tamaño del lote, A = disponibilidad.</div>
+    <div class="lotes">
+      <div class="blk">
+        <h3>1. Troquelado Bobst: cuánto agrupar y cuánto esperar</h3>
+        <p class="small">Acá el "lote" es un grupo de n pedidos que comparten troquel: un cambio de troquel de S horas y después cada pedido corre su tiempo p.</p>
+        <div class="eq">
+          <div data-tex="\text{Capacidad}(n)=\dfrac{A\cdot n}{S+n\,p}\quad\text{pedidos/h}"></div>
+          <div data-tex="u(n)=\dfrac{D}{\text{Capacidad}(n)}=\dfrac{D}{A}\left(\dfrac{S}{n}+p\right)"></div>
+          <div data-tex="n_{\min}=\dfrac{D\,S}{A-D\,p}\qquad(\text{grupo mínimo para que } u\le 100\%)"></div>
+          <div data-tex="\text{Ventana } T:\ n(T)=1+\lambda T,\quad \bar W\approx \tfrac{T}{2}"></div><div data-tex="T_{\min}=\dfrac{n_{\min}-1}{\lambda}"></div>
+        </div>
+        <div class="levers">
+          <div class="lever"><label>Ventana de agrupamiento T <span id="v_T"></span></label><input type="range" id="T" min="0" max="12" step="0.5"><div class="h">Se agrupa lo que llega en T días; al vencer la ventana el grupo sale. Un pedido con proporción crítica &lt; 2 sale sin esperar.</div></div>
+          <div class="lever"><label>λ: pedidos por día con el mismo troquel <span id="v_lam"></span></label><input type="range" id="lam" min="0.25" max="2" step="0.05"><div class="h">⚑ Calibrado con Quinn: grupos de ~7 en "una semana" → λ ≈ 6/7 por día.</div></div>
+          <div class="lever"><label>A: disponibilidad real de la Bobst <span id="v_av"></span></label><input type="range" id="av" min="70" max="100" step="1"><div class="h">⚑ Fracción del tiempo que la máquina está disponible (fallas, faltantes). El caso no lo mide: es lo que mediría el registro de tiempos (propuesta 5).</div></div>
+        </div>
+        <div class="res" id="resBob"></div>
+        <svg class="chart" id="chBob"></svg>
+        <div class="lg">Utilización de la Bobst según la ventana T. Línea punteada: 100%. Marcas: T mínima y la ventana actual.</div>
+        <p class="small" id="txtBob"></p>
+      </div>
+
+      <div class="blk">
+        <h3>2. Imprenta: el pedido es el lote</h3>
+        <p class="small">Cada pedido tiene sus propias placas, así que en la Heidelberg el lote es el pedido (B = planchas por pedido). Con demanda D, hay un tamaño medio de pedido mínimo para no pasar el 100%.</p>
+        <div class="eq">
+          <div data-tex="u(B)=D\left(\dfrac{S}{B}+p\right)"></div>
+          <div data-tex="B_{\min}=\dfrac{D\,S}{1-D\,p}\qquad B_{u^*}=\dfrac{D\,S}{u^*-D\,p}"></div>
+        </div>
+        <div class="levers">
+          <div class="lever"><label>Setup objetivo de imprenta <span id="v_so"></span></label><input type="range" id="so" min="10" max="60" step="5"><div class="h">Bajarlo con SMED (preparar placas y tintas con la máquina en marcha) y secuenciando pedidos por colores ⚑.</div></div>
+          <div class="lever"><label>Utilización objetivo u* <span id="v_us"></span></label><input type="range" id="us" min="70" max="95" step="1"><div class="h">Colchón para variabilidad: a 100% cualquier falla se vuelve atraso.</div></div>
+        </div>
+        <div class="res" id="resImp"></div>
+        <svg class="chart" id="chImp"></svg>
+        <div class="lg"><i style="background:#257de0"></i>Setup actual<i style="background:#f47230"></i>Setup objetivo · línea punteada: 100% · vertical: pedido medio de hoy</div>
+        <p class="small" id="txtImp"></p>
+      </div>
+
+      <div class="blk">
+        <h3>3. Plegado y pegado: qué máquina y qué cuestan los parciales</h3>
+        <div class="eq">
+          <div data-tex="\text{Tiempo por pedido: } t_i(q)=S_i+\dfrac{p_i\,q}{y_i}"></div>
+          <div data-tex="q^{*}=\dfrac{S_{RQ}-S_{St}}{p_{St}/y_{St}-p_{RQ}/y_{RQ}}"></div><div class="small">q*: punto de indiferencia en tiempo; y = rendimiento.</div>
+          <div data-tex="u=D\left(\dfrac{S\,(1+f)}{B}+p\right)"></div><div class="small">f: fracción de pedidos partidos.</div>
+        </div>
+        <div class="levers">
+          <div class="lever"><label>f: pedidos partidos en dos <span id="v_f"></span></label><input type="range" id="f" min="0" max="60" step="1"><div class="h">Octubre: 107 de 353 despachos fueron parciales (30%).</div></div>
+        </div>
+        <div class="res" id="resFG"></div>
+        <p class="small" id="txtFG"></p>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="eva">
+    <h2>EVA por pedido: ¿cuándo una venta crea valor?</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp e">2</span><span class="rp e">3</span><span class="rp e">4</span><span class="rw">qué pedidos convienen, meta de Ventas y matriz de aceptación</span></div>
+    <div class="small" style="margin-bottom:8px">Cargás un pedido y el panel calcula su recorrido por la planta, sus costos y su EVA. Usa los tiempos, rendimientos y setups del modelo de arriba. Lo que el caso no informa va como supuesto ⚑ con su palanca.</div>
+    <div class="lotes">
+      <div class="blk">
+        <h3>El pedido</h3>
+        <div class="levers" style="grid-template-columns:1fr">
+          <div class="lever"><label>Piezas buenas a entregar <span id="v_eq"></span></label><input type="range" id="eq" min="1000" max="250000" step="1000"></div>
+          <div class="lever"><label>Precio (US$ por mil piezas) <span id="v_ep"></span></label><input type="range" id="ep" min="200" max="1500" step="10"><div class="h">Octubre: ventas netas ÷ piezas despachadas ≈ US$ 600 por mil (Anexos 1 y 3).</div></div>
+          <div class="lever"><label>Piezas por plancha (según el tamaño de la caja) <span id="v_epp"></span></label><input type="range" id="epp" min="1" max="8" step="1"><div class="h">Cajas más chicas entran más por hoja: menos hojas en la imprenta (el cuello) y menos papel por pieza ⚑. Promedio del caso: 3.</div></div>
+          <div class="lever"><label>Colores</label><div style="display:flex;gap:6px;margin-top:4px"><button id="ec4">4 colores</button><button id="ec6">6 colores</button></div></div>
+          <div class="lever"><label>Plegado y pegado: ruteo automático del software</label><div class="small" id="eRoute" style="margin-top:4px;color:var(--ink)"></div><div class="h">No es una decisión humana: el módulo de producción elige la máquina que hace el pedido en menos tiempo por pieza buena (setup + corrida ÷ rendimiento). Con mantenimiento y recetas de setup los rendimientos se igualan y la regla queda solo por volumen.</div></div>
+          <div class="lever"><label>Operaciones extra</label><div style="display:flex;gap:6px;margin-top:4px"><button id="e3a">Ventana 3A</button><button id="etm">Terminación</button></div></div>
+        </div>
+      </div>
+      <div class="blk">
+        <h3>Supuestos financieros ⚑</h3>
+        <div class="levers" style="grid-template-columns:1fr">
+          <div class="lever"><label>Costo de capital (WACC) <span id="v_ew"></span></label><input type="range" id="ew" min="5" max="25" step="0.5"><div class="h">El caso no lo da.</div></div>
+          <div class="lever"><label>Gastos de venta y administración <span id="v_es"></span></label><input type="range" id="es" min="5" max="20" step="0.5"><div class="h">% de ventas. Nov–ago 2011: 11,5%; octubre: 16,5% (Anexo 1).</div></div>
+          <div class="lever"><label>Impuesto a las ganancias <span id="v_et"></span></label><input type="range" id="et" min="0" max="40" step="1"></div>
+          <div class="lever"><label>Días de capital inmovilizado <span id="v_ed"></span></label><input type="range" id="ed" min="10" max="120" step="5"><div class="h">Proceso (~21 días) + cobro al cliente (supuesto 45 días).</div></div>
+          <div class="lever"><label>Cobrar la hora de imprenta como costo de oportunidad</label><div style="display:flex;gap:6px;margin-top:4px"><button id="eoN">No</button><button id="eoY">Sí</button></div><div class="h">Con la imprenta llena, cada hora que usa este pedido es una hora que no usa otro. Se valora con el margen sobre material por hora de imprenta de octubre.</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="res" id="resEva" style="margin-top:12px"></div>
+    <div class="lotes" style="margin-top:6px">
+      <div class="blk"><h3>Recorrido y costo del pedido</h3><div class="tablewrap"><table id="tEva"></table></div></div>
+      <div class="blk"><h3>EVA por mil piezas según el tamaño del pedido</h3><svg class="chart" id="chEva"></svg><div class="lg" id="lgEva" style="margin-bottom:4px"></div><div class="lg">Con el precio, la máquina y las operaciones elegidas. Franjas = semáforo de aprobación según la matriz de aceptación, con la carga actual de la planta ⚑ (política propuesta). Marcas: el pedido cargado y el tamaño mínimo que crea valor.</div><p class="small" id="txtEva"></p></div>
+    </div>
+    <div class="blk" style="margin-top:10px"><h3>Matriz de aceptación de pedidos (regla para el software) ⚑</h3>
+      <p class="small">Dos entradas: el EVA del pedido como % de su ingreso y la carga del puesto más cargado de la planta (su utilización, el mismo número del diagrama). Con la planta holgada se toma todo lo que supere el 3%, porque cualquier valor suma. A medida que el cuello se llena, la regla se endurece: cada hora que usa un pedido es una hora que no usa otro.</p>
+      <div class="tablewrap"><table id="tMatrix"></table></div>
+      <p class="small" id="txtMatrix"></p>
+      <div class="eq small"><div><b>Algoritmo:</b> 1) el software lee en tiempo real la utilización de cada estación y toma la máxima; 2) calcula el EVA del pedido con tiempos, rendimientos y costos reales; 3) busca la celda de la matriz y lo aprueba o lo deriva a quien corresponda; 4) con la planta por encima del 80%, ordena la cola de pedidos por EVA por hora de imprenta. Los cortes (3, 6 y 9% de EVA; 70 y 80% de carga) son política propuesta, definida por Ventas y Operaciones con el presidente, y revisable cada trimestre.</div></div>
+    </div>
+    <div class="eq small">
+      <div data-tex="\text{EVA}=\text{NOPAT}-\text{WACC}\times\text{Capital}"></div>
+      <div data-tex="\text{Puntaje}=\dfrac{\text{EVA del pedido}}{\text{horas de imprenta que usa}}"></div>
+      <div data-tex="\text{NOPAT}=\big(\text{Ingreso}-\text{Material}-\text{Conversión}-\text{SG\&A}-\text{Oportunidad}\big)(1-t)"></div>
+      <div data-tex="\text{Capital}=(\text{Material}+\text{Conversión})\times\tfrac{\text{días}}{365}"></div>
+      <div>⚑ Material: (material despachado + scrap de octubre) ÷ piezas que entraron a Planchas = US$ <span id="eMat"></span> por pieza que entra con 3 piezas por plancha (se ajusta según piezas por plancha), así que el scrap se paga solo. ⚑ Conversión: mano de obra directa, horas extra, indirecta y otros costos de octubre ÷ horas estándar del mes = US$ <span id="eConv"></span> por hora. Oportunidad: (ventas netas − material − scrap) ÷ horas de imprenta = US$ <span id="eOpp"></span> por hora de imprenta.</div>
+    </div>
+  </div>
+  <div class="card" id="mant">
+    <h2>Mantenimiento preventivo y buffers: qué máquina, cuándo y con qué colchón</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp g">6</span><span class="rp g">7</span><span class="rw">tambor, buffer y cuerda; mantenimiento programado</span></div>
+    <div class="small" style="margin-bottom:8px">Hoy no hay plan: "si se rompe algo, Mantenimiento lo atiende" y los operarios solo limpian y lubrican. La regla que proponemos: cada máquina para según su holgura. Las que tienen capacidad de sobra paran en horario normal sin colchón. La imprenta, que es el cuello de botella, para fuera de turno y con un buffer de planchas adelante. Las horas de mantenimiento son supuestos ⚑ editables: el caso no las da.</div>
+    <div class="levers" style="margin-bottom:8px">
+      <div class="lever"><label>Imprenta: mantenimiento fuera de turno</label><div style="display:flex;gap:6px;margin-top:4px"><button id="msY">Sí (sábado a la tarde)</button><button id="msN">No (en horario)</button></div><div class="h">Los sábados se trabaja medio día: la otra mitad queda para mantener la imprenta sin perder capacidad (con horas extra ⚑).</div></div>
+      <div class="lever"><label>Descontar el mantenimiento de la capacidad del modelo</label><div style="display:flex;gap:6px;margin-top:4px"><button id="miN">No</button><button id="miY">Sí</button></div><div class="h">Con "Sí", las horas de mantenimiento en horario se restan de las horas disponibles: cambian la utilización del diagrama, la matriz de aceptación y la proyección.</div></div>
+      <div class="lever"><label>Buffer antes de la imprenta: horas a cubrir <span id="v_mb"></span></label><input type="range" id="mb" min="0" max="24" step="1"><div class="h">Horas de trabajo de la imprenta que el colchón de planchas cortadas aguanta si Planchas para (mantenimiento, falta de papel).</div></div>
+    </div>
+    <div class="tablewrap"><table id="tMant"></table></div>
+    <div class="lotes" style="margin-top:12px">
+      <div class="blk"><h3>Tambor, buffer y cuerda (Teoría de Restricciones)</h3><svg id="dbr" viewBox="0 0 640 200" style="width:100%"></svg><p class="small" id="txtBuf"></p></div>
+      <div class="blk"><h3>Qué se mantiene en cada máquina</h3>
+        <ul class="small" style="color:var(--ink)">
+          <li><b>Royal/Queen y Staude (prioridad 1):</b> picos y filtros de las pistolas de adhesivo, mangueras y abrazaderas (hoy hay una de manguera de auto), espadas y bandas, sincronización de pistolas con bandas. <i>Del caso.</i></li>
+          <li><b>Heidelberg (prioridad 1 por ser el cuello):</b> rodillos y tinteros, mantillas, registro de colores. <i>⚑ Práctica de la industria.</i></li>
+          <li><b>Bobst:</b> estado de los troqueles y cuchillas, platina, alineación. <i>⚑ Práctica de la industria.</i></li>
+          <li><b>Jagenburg:</b> cuchillas de corte y alineación de la bobina. <i>⚑ Práctica de la industria.</i></li>
+          <li><b>3A:</b> cilindros rotativos y alimentación de film. <i>⚑ Práctica de la industria.</i></li>
+          <li><b>Todas:</b> cada parada se registra como "parada programada" en el registro de tiempos (propuesta 5), separada de las fallas.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="blk" style="margin-top:12px"><h3>Calendario de paradas escalonadas (mes tipo) ⚑</h3>
+      <div class="tablewrap"><table class="cal" id="cal"></table></div>
+      <div class="lg" id="calLg" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="card" id="proy">
+    <h2>Impacto a 5 años: proyección, VAN y TIR del plan</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp e">1</span><span class="rp e">2</span><span class="rp e">3</span><span class="rp e">4</span><span class="rp g">5</span><span class="rp g">6</span><span class="rp g">7</span><span class="rp g">8</span><span class="rw">resultado económico del plan completo</span></div>
+    <div class="small" style="margin-bottom:8px">No es una regresión: con tres años de historia no alcanza. Las ventas crecen hasta chocar con el techo de capacidad, y los costos van de su nivel actual al que deja el plan. Lo importante: <b>el plan no tiene números propios, sale de todo lo que muevas en la página</b> (diagrama, estaciones, mantenimiento y panel de EVA). Base: año fiscal 2011 (nov-10 a oct-11) del Anexo 1.</div>
+    <div class="lotes">
+      <div class="blk"><h3>Lo que viene del resto de la página</h3><div class="res" id="pjLinks" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"></div></div>
+      <div class="blk"><h3>Palancas propias de la proyección ⚑</h3>
+        <div class="levers" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+          <div class="lever"><label>Crecimiento de la demanda <span id="v_pg"></span></label><input type="range" id="pg" min="0" max="15" step="0.5"><div class="h">2009 → 2011: ~7% anual.</div></div>
+          <div class="lever"><label>Variación de precio <span id="v_pp"></span></label><input type="range" id="pp" min="-5" max="15" step="0.5"><div class="h">Disciplina comercial y foco premium.</div></div>
+          <div class="lever"><label>Volumen que no pasa la matriz <span id="v_pr"></span></label><input type="range" id="pr" min="0" max="20" step="1"><div class="h">Pedidos en rojo que se dejan de tomar.</div></div>
+          <div class="lever"><label>Utilización media alcanzable <span id="v_pu"></span></label><input type="range" id="pu" min="60" max="95" step="1"><div class="h">Octubre fue el pico; el mes promedio vendió ~66% de octubre. Nivelar la carga sube este número.</div></div>
+          <div class="lever"><label>Meses para la mejora operativa <span id="v_om"></span></label><input type="range" id="om" min="3" max="24" step="1"><div class="h">Scrap, horas extra y disciplina de precios con la matriz: según la hoja de ruta, en el primer año.</div></div>
+          <div class="lever"><label>Material objetivo (precio y mezcla) <span id="v_pm"></span></label><input type="range" id="pm" min="54" max="66" step="0.1"><div class="h">% de ventas. 2010: 56,4%; año fiscal 2011: 59,5%; octubre: 64,9%. Bajar este número = dejar de vender barato (matriz de aceptación).</div></div>
+          <div class="lever"><label>Años para subir precios (premium) <span id="v_py"></span></label><input type="range" id="py" min="1" max="5" step="1"><div class="h">Lo lento: la cartera de clientes se renueva de a poco.</div></div>
+          <div class="lever"><label>Inversión del plan, año 0 <span id="v_pi"></span></label><input type="range" id="pi" min="0" max="1500000" step="50000"><div class="h">Sensor de adhesivo, software, capacitación.</div></div>
+          <div class="lever"><label>Costo anual del plan <span id="v_pc"></span></label><input type="range" id="pc" min="0" max="600000" step="10000"><div class="h">Mantenimiento, sábados en imprenta, calidad.</div></div>
+          <div class="lever"><label>Capital / ventas con el plan <span id="v_pk"></span></label><input type="range" id="pk" min="15" max="45" step="1"><div class="h">Inercia: 35%. Menos colas y parciales = menos inventario en proceso.</div></div>
+        </div>
+        <div class="lever" style="margin-top:8px"><label>Comparar el plan contra</label><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><button id="pbI">Inercia: la empresa sigue cayendo</button><button id="pbS">Statu quo: se repite 2011</button></div><div class="h">Inercia es el escenario central (octubre ya muestra la caída). Statu quo es el piso conservador.</div></div>
+      </div>
+    </div>
+    <div class="res" id="resProy" style="margin-top:12px"></div>
+    <div class="lotes" style="margin-top:6px;grid-template-columns:minmax(0,1fr)">
+      <div class="blk"><h3>Resultado antes de impuestos por año</h3><svg class="chart" id="chProy" style="height:240px"></svg><div class="lg">Línea azul: el plan con todo lo que estás moviendo en la página. Gris lleno: inercia. Gris punteado: statu quo. Área pintada: valor creado contra la base elegida (<span id="lgBase"></span>). Punteado ocre: resultado de 2010, el año bueno. Rombo: ritmo anualizado al cierre del año 1 (cada punto del año es un promedio).</div></div>
+      <div class="blk"><h3>Año por año</h3><div class="tablewrap"><table id="tProy"></table></div></div>
+    </div>
+    <div class="eq small">
+      <div data-tex="\text{Ventas}_t=\min\big(\text{Ventas}_{2011}\,(1+g)^t(1-r),\ \text{Techo}\big)\,(1+\Delta p)"></div>
+      <div data-tex="\text{Techo}=\text{Ventas}_{\text{oct}}\times 12\times(1+\text{capacidad liberada})\times\text{utilización alcanzable}"></div>
+      <div data-tex="\text{VAN}=-I_0+\sum_{t=1}^{5}\dfrac{(R^{\text{plan}}_t-R^{\text{base}}_t)(1-\text{imp.})}{(1+\text{WACC})^t}\qquad \text{TIR: tasa con VAN}=0"></div>
+      <div>Capacidad liberada = utilización del cuello en el Anexo 2 ÷ utilización del cuello hoy − 1. Scrap objetivo = scrap de octubre × (sobreproducción de hoy ÷ la del Anexo 3). Horas extra: del 2,3% de octubre con el cuello al 100% hasta 0,5% con el cuello al 80% o menos ⚑. Material: objetivo editable (2010 = 56,4%). Gastos de venta: promedio del año fiscal 2011. Rampas: la mejora operativa se completa en los meses elegidos (cada año muestra el promedio); el precio sube en los años elegidos. Inercia: costos de octubre, utilización alcanzable 75% y capital 35% ⚑.</div>
+    </div>
+  </div>
+<div class="tip" id="tip"></div>
+
+  <div class="card">
+    <h2>Lo que dice el caso en cada estación</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp d">Diagnóstico</span><span class="rw">evidencia del caso que respalda las propuestas</span></div>
+    <div class="notes" id="notes"></div>
+  </div>
+
+  <div class="card" id="propuestas">
+    <h2>Propuestas de mejora</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp e">1</span><span class="rp e">2</span><span class="rp e">3</span><span class="rp e">4</span><span class="rp g">5</span><span class="rp g">6</span><span class="rp g">7</span><span class="rp g">8</span><span class="rw">detalle y evidencia de cada propuesta</span></div>
+    <div class="hilo"><b>Hilo conductor:</b> Bayonne pasa a gestionarse con datos. El directorio decide qué negocio toma y cómo se gobierna (plan estratégico corporativo); la planta lo ejecuta con reglas acordadas, cargadas en el sistema y alimentadas con datos reales (sistema de gestión integral).</div>
+    <div id="mapa" style="margin-top:12px"></div>
+    <div id="pilares"></div>
+    <div class="small" style="margin-top:8px">8 propuestas: 4 y 4. Los chips llevan a la estación, palanca o sección del modelo que la propuesta mueve. ⚑ = supuesto o idea propia que el caso no dice textualmente.</div>
+  </div>
+
+  <div class="card" id="deck">
+    <h2>Presentación al <i>directorio</i></h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp e">1</span><span class="rp e">2</span><span class="rp e">3</span><span class="rp e">4</span><span class="rp g">5</span><span class="rp g">6</span><span class="rp g">7</span><span class="rp g">8</span><span class="rw">las 10 slides</span></div>
+    <div class="small" style="margin-bottom:8px">Formato slide 16:9. Las cifras salen del modelo de arriba: con "Ejemplo de mejora" seleccionado en escenarios, muestran el plan completo. Navegá con los botones o con las flechas ← → del teclado.</div>
+    <div class="stage" id="stage"></div>
+    <div class="nav"><button id="dPrev">← Anterior</button><span id="dCount" class="small"></span><button id="dNext">Siguiente →</button><button id="dFull">Pantalla completa</button></div>
+    <div class="dots" id="dDots"></div>
+  </div>
+  <div class="card" id="ruta">
+    <h2>Hoja de ruta: por dónde empezar</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp e">1</span><span class="rp e">2</span><span class="rp e">3</span><span class="rp e">4</span><span class="rp g">5</span><span class="rp g">6</span><span class="rp g">7</span><span class="rp g">8</span><span class="rw">orden de implementación</span></div>
+    <div class="small" style="margin-bottom:8px">Primero lo que no requiere inversión y ataca el scrap y la imprenta; después las reglas y los datos; al final el sistema completo. Entre paréntesis, el número de la propuesta. Mensaje de transición al board: al aplicar la matriz el volumen puede bajar al principio; se vende menos, pero se gana más.</div>
+    <div class="lotes" id="roadmap"></div>
+  </div>
+  <div class="card">
+    <h2>Qué necesita cada actor y qué le da el plan</h2><div class="refs"><span class="rl">Propuestas:</span><span class="rp e">1</span><span class="rp e">2</span><span class="rp e">3</span><span class="rp e">4</span><span class="rp g">5</span><span class="rp g">6</span><span class="rp g">7</span><span class="rp g">8</span><span class="rw">cómo impacta el plan en cada persona del caso</span></div>
+    <div class="tablewrap"><table id="actores" style="white-space:normal"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Supuestos ⚑ y fuentes</h2>
+    <ul class="small" style="color:var(--ink)">
+      <li>Tiempos estándar, máquinas, pedidos y piezas programadas: Anexo 2. Piezas buenas que entran y salen: Anexo 3 (planchas convertidas a piezas, 3 por plancha).</li>
+      <li>Despacho total fijo en 8.441.686 piezas, con la mezcla del Anexo 3: 66,2% Royal/Queen, 24,7% Staude, 9,1% 3A; Terminación sobre el 8%. El volumen aguas arriba se recalcula dividiendo por el rendimiento de cada etapa.</li>
+      <li>Diagrama: la 3A se dibuja antes del plegado (la ventana se pega con la caja plana y, según la nota e del Anexo 2, sus pedidos siguieron a Royal/Queen o Staude). Las cuentas siguen el Anexo 3, que la trata como un flujo paralelo sin duplicar piezas.</li>
+      <li>Composición: el setup es por pedido y la corrida por placa (≈ 4,64 placas por pedido, nota b).</li>
+      <li>Los setups extra por parciales e interrupciones se reparten entre Royal/Queen, Staude y 3A según su cantidad de pedidos. Cada uno cuesta un setup estándar de esa máquina. Es conservador: Gomes dice que los setups "rápidos y sucios" además generan scrap.</li>
+      <li>Utilización = (horas de setup + horas de corrida) / máquinas / horas disponibles. Es a tiempo estándar: no incluye paradas por mantenimiento, faltantes ni esperas, así que la realidad es peor.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const H_TURNO = 173.5, S0 = 8441686;
+const MIX = {rq:.662, st:.247, a3:.091, term:.08};
+const BASE = [
+ {id:'comp',name:'Composición',sh:'Composición',unit:'placas',setup:40,run:2,maq:1,turnos:2,orders:310,y:1},
+ {id:'plan',name:'Planchas (Jagenburg)',sh:'Planchas · Jagenburg',unit:'planchas',setup:20,run:.0033,maq:1,turnos:2,orders:310,y:9488211/9555097},
+ {id:'imp',name:'Impresión (Heidelberg)',sh:'Impresión · Heidelberg',unit:'planchas',setup:50,run:.0083,maq:2,turnos:2,orders:310,y:9326912/9488211},
+ {id:'bob',name:'Troquelado (Bobst)',sh:'Troquelado · Bobst',unit:'planchas',setup:30,run:.0075,maq:2,turnos:2,orders:310,y:9233643/9326912},
+ {id:'rq',name:'Plegado y pegado International Royal/Queen',sh:'PyP · Royal/Queen',unit:'piezas',setup:180,run:.0023,maq:3,turnos:2,orders:77,y:.90},
+ {id:'st',name:'Plegado y pegado International Staude',sh:'PyP · Staude',unit:'piezas',setup:40,run:.015,maq:4,turnos:2,orders:233,y:.93},
+ {id:'a3',name:'Ventana/parche International 3A',sh:'Ventana · 3A',unit:'piezas',setup:100,run:.011,maq:2,turnos:2,orders:88,y:.982},
+ {id:'term',name:'Terminación',sh:'Terminación',unit:'piezas',setup:30,run:.1,maq:null,turnos:null,orders:28,y:675335/687601}
+];
+const NOTES = {
+ comp:['Composición','Diseño, placas y pedido de troqueles. Hay un loop de rediseño hasta que el cliente firma la prueba (Anexo 5). El 81% de sus horas es setup por pedido: su carga depende de la cantidad de pedidos, no de las piezas.'],
+ plan:['Planchas','Quinn la programa según lo que haya que imprimir en 1–2 días. El papel no se estoquea: International Paper repone en 1–2 días. Los operarios llevan sus propios registros de inventario.'],
+ imp:['Impresión','Se programa por fecha de entrega: estándar (3 semanas desde la prueba), urgentes vendidos así de entrada y unas 2 fechas apuradas por día. Es el cuello de botella a estándar y el 37% de sus horas es setup. Cada pieza que se tira más adelante se vuelve a imprimir acá.'],
+ bob:['Troquelado','Quinn agrupa 6–8 pedidos con la misma troqueladora y los retiene 1–2 semanas esperando juntarlos. Dice que el programa de la computadora "no sirve": muestra pedidos que no vio o que ya terminó. Su tablero de imanes es el programa real.'],
+ rq:['Royal/Queen','Rápidas (22.000–27.000 golpes/h) pero difíciles de configurar: hay que sincronizar las pistolas de adhesivo con las bandas y las espadas. Un setup "rápido y sucio" funciona lento o falla. Rinden el 90%, el peor rendimiento de la planta. Hay picos con residuo y una abrazadera de manguera de auto; el filtro se cambia "cuando hace falta"; un operario ajusta las espadas a martillazos. No hay mantenimiento preventivo.'],
+ st:['Staude','Lentas pero de setup fácil, ideales para pedidos chicos. Regla de Gomes: 60.000 piezas o más en Royal/Queen, menos en Staude, "pero muchas veces no podemos". Gomes no mira el programa: hace lo más urgente según lo que se está despachando. Recibe pedidos ya atrasados y tiene que interrumpir corridas.'],
+ a3:['3A','Máquinas de ventana/parche con cilindros rotativos. Del Anexo 2: 30 pedidos pasaron por Royal/Queen y 58 por Staude.'],
+ term:['Terminación','Trabajo manual a destajo; la capacidad se ajusta con gente. Problema de calidad: despachos a los que les faltan piezas (botón, cierre). Pensiero es el último eslabón y absorbe todas las demoras anteriores.']
+};
+const PRESETS = {
+ std:{g:0,bm:'std',gang:6,ch:2.5,par:0,urg:0,mv:0,ppp:3,txt:'Exactamente el Anexo 2: los estándares tal como los rutea Estimación.'},
+ real:{g:0,bm:'real',gang:7,ch:2.5,par:43,urg:52,mv:0,ppp:3,txt:'⚑ Estimación de cómo funciona de verdad: Bobst con cambios reales de 2,5 h y grupos de 7 (≈ 1 semana de espera), 43 setups extra por parciales y 52 interrupciones por urgentes en plegado y pegado.'},
+ mejora:{g:0,bm:'real',gang:3,ch:1.5,par:5,urg:10,mv:15,ppp:3,yrq:.98,yst:.98,setimp:30,txt:'⚑ Ilustrativo, no es la propuesta: grupos de 3 en Bobst con SMED (1,5 h), mantenimiento y setups bien hechos que suben el rendimiento de PyP al 98%, setup de imprenta de 30 min, menos parciales y urgentes, y pedidos chicos movidos a Staude.'}
+};
+let st = JSON.parse(JSON.stringify(BASE));
+let L = {}; let sel='imp';
+const $ = id=>document.getElementById(id);
+const fmt = (x,d=0)=>x.toLocaleString('es-AR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const pct = (x,d=0)=>fmt(x*100,d)+'%';
+const S = id=>st.find(s=>s.id===id);
+
+function applyPreset(p){
+  const P=PRESETS[p]; st=JSON.parse(JSON.stringify(BASE));
+  L={g:P.g,bm:P.bm,gang:P.gang,ch:P.ch,par:P.par,urg:P.urg,mv:P.mv,ppp:P.ppp};
+  if(P.yrq) S('rq').y=P.yrq; if(P.yst) S('st').y=P.yst; if(P.setimp) S('imp').setup=P.setimp;
+  ['g','gang','ch','par','urg','mv','ppp'].forEach(k=>$(k).value=L[k]); LX.T=Math.max(0,(L.gang-1)/LX.lam);
+  document.querySelectorAll('.presets button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  $('presetTxt').textContent=P.txt; buildTable(); calc();
+  if(p==='mejora' && !window._snap) window._snap={res:window._res,m:window._m,bn:window._bn,pj:window._pj};
+}
+
+function model(yOverride){
+  const f=1+L.g/100, ship=S0*f, mvP=L.mv*20000;
+  const y=id=>yOverride?yOverride(id):S(id).y;
+  const out={rq:ship*MIX.rq-mvP, st:ship*MIX.st+mvP, a3:ship*MIX.a3, term:ship*MIX.term};
+  const inn={rq:out.rq/y('rq'), st:out.st/y('st'), a3:out.a3/y('a3'), term:out.term/y('term')};
+  const bobOut=inn.rq+inn.st+inn.a3, bobIn=bobOut/y('bob'), impIn=bobIn/y('imp'), planIn=impIn/y('plan');
+  const orders={comp:310*f,plan:310*f,imp:310*f,bob:310*f,rq:Math.max(0,77*f-L.mv),st:233*f+L.mv,a3:88*f,term:28*f};
+  const qty={comp:orders.comp*1438/310,plan:planIn/L.ppp,imp:impIn/L.ppp,bob:bobIn/L.ppp,rq:inn.rq,st:inn.st,a3:inn.a3,term:inn.term};
+  const piecesIn={plan:planIn,imp:impIn,bob:bobIn,rq:inn.rq,st:inn.st,a3:inn.a3,term:inn.term};
+  const piecesOut={plan:impIn,imp:bobIn,bob:bobOut,rq:out.rq,st:out.st,a3:out.a3,term:out.term};
+  return {f,ship,orders,qty,piecesIn,piecesOut};
+}
+
+function calc(){
+  const m=model();
+  const fg=['rq','st','a3'], fgOrd=fg.reduce((a,k)=>a+m.orders[k],0);
+  const extra=L.par+L.urg;
+  let res={};
+  st.forEach(s=>{
+    let su, nset=m.orders[s.id];
+    if(s.id==='bob' && L.bm==='real'){ nset=m.orders.bob/L.gang; su=nset*L.ch; }
+    else su=m.orders[s.id]*s.setup/60;
+    if(fg.includes(s.id)){ const e=extra*m.orders[s.id]/fgOrd; su+=e*s.setup/60; nset+=e; }
+    const ru=m.qty[s.id]*s.run/60, tot=su+ru;
+    const pmOff = (typeof MT!=='undefined' && MT.inc && s.maq && !(s.id==='imp'&&MT.sab)) ? (MT.pm[s.id]||0) : 0;
+    const cap = s.maq? s.turnos*H_TURNO - pmOff : null;
+    const hm = s.maq? tot/s.maq : null;
+    res[s.id]={su,ru,tot,hm,cap,u: s.maq? hm/cap : null, sp: su/tot, nset, lot: m.qty[s.id]/m.orders[s.id]};
+  });
+  let bn=null; st.forEach(s=>{ if(s.maq && (!bn || res[s.id].u>res[bn].u)) bn=s.id; });
+  // press hours due to downstream scrap
+  const mp=model(()=>1), imp=S('imp');
+  const pressScrapH=(m.qty.imp-mp.qty.imp)*imp.run/60/imp.maq;
+  const scrapFG=fg.reduce((a,k)=>a+m.piecesIn[k]-m.piecesOut[k],0);
+  const wait=L.bm==='real'? (L.gang-1)/(typeof LX!=='undefined'?LX.lam:6/7) : null;
+  const fgSet=fg.reduce((a,k)=>a+res[k].nset,0);
+  const maxShip=m.ship/res[bn].u;
+  window._res=res; window._m=m; window._bn=bn;
+  $('kpis').innerHTML=[
+    ['Cuello de botella', S(bn).sh, `utilización ${pct(res[bn].u)}`, res[bn].u],
+    ['Despacho máximo', fmt(maxShip/1e6,2)+' M', `piezas/mes; ${res[bn].u<=1?'margen':'faltan'} ${pct(Math.abs(1/res[bn].u-1))} vs. demanda`],
+    ['Impreso / despachado', pct(m.piecesIn.imp/m.ship-1,1), 'piezas extra que se imprimen por mermas aguas abajo'],
+    ['Imprenta usada en reponer mermas', fmt(pressScrapH)+' h', `por máquina/mes (${pct(pressScrapH/(imp.turnos*H_TURNO))} de su capacidad)`],
+    ['Scrap en plegado y pegado', fmt(scrapFG/1e3)+' mil', 'piezas por mes'],
+    ['Setups en plegado y pegado', fmt(fgSet), `por mes (estándar: ${fmt(77+233+88)})`],
+    ['Espera para agrupar en Bobst', wait===null?'—':fmt(wait,1)+' días', wait===null?'pasá Bobst a modo real':`⚑ de un plazo estándar de ~21 días`]
+  ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v" style="${k[3]!==undefined?'color:'+col(k[3]):''}">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')+'<div class="kpi" id="kpiVan"></div>';
+  ['g','gang','ch','par','urg','mv','ppp'].forEach(k=>{
+    const v=L[k]; $('v_'+k).textContent = k==='g'? (v>0?'+':'')+v+'%' : k==='ch'? fmt(v,2)+' h' : k==='gang'? v+' pedidos' : k==='ppp'? fmt(v,1): v;
+  });
+  $('v_bm').textContent=L.bm==='std'?'estándar':'real';
+  $('bmStd').classList.toggle('on',L.bm==='std'); $('bmReal').classList.toggle('on',L.bm==='real');
+  $('gang').disabled=$('ch').disabled=L.bm==='std';
+  updateTable(res,bn,m); draw(res,bn,m); notes(); if(typeof lotes==='function') lotes(m); if(typeof eva==='function') eva(res,m); if(typeof mant==='function') mant(res,m,bn); if(typeof proj==='function') proj(res,m,bn); if(typeof deck==='function') deck(res,m,bn);
+}
+
+function col(u){ if(u==null) return '#888'; return u>1?'#a8483e':u>=.9?'#d9776b':u>=.75?'#d9a441':'#6f9f7c'; }
+
+function buildTable(){
+  const head=`<tr><th>Estación</th><th>Turnos</th><th>Máq.</th><th>Setup (min)</th><th>Corrida (min/u)</th><th>Rendim.</th><th>Pedidos</th><th>Lote medio</th><th>Setups</th><th>h setup</th><th>h corrida</th><th>h/máq.</th><th>Capac. h</th><th>Setup %</th><th>Utilización</th></tr>`;
+  $('tbl').innerHTML=head+st.map(s=>`<tr id="r_${s.id}">
+   <td><a href="#" onclick="sel='${s.id}';calc();return false">${s.name}</a></td>
+   <td>${s.maq?`<select data-id="${s.id}" data-k="turnos">${[1,2,3].map(t=>`<option ${t===s.turnos?'selected':''}>${t}</option>`).join('')}</select>`:'—'}</td>
+   <td>${s.maq?`<input type="number" min="1" step="1" data-id="${s.id}" data-k="maq" value="${s.maq}">`:'var.'}</td>
+   <td><input type="number" min="0" step="5" data-id="${s.id}" data-k="setup" value="${s.setup}"></td>
+   <td><input type="number" min="0" step="0.0001" data-id="${s.id}" data-k="run" value="${s.run}"></td>
+   <td>${s.id==='comp'?'—':`<input type="number" min="50" max="100" step="0.5" data-id="${s.id}" data-k="y" value="${+(s.y*100).toFixed(1)}">`}</td>
+   <td class="o"></td><td class="lt"></td><td class="ns"></td><td class="su"></td><td class="ru"></td><td class="hm"></td><td class="cp"></td><td class="sp"></td><td class="u"></td></tr>`).join('');
+  $('tbl').querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{
+    const s=S(el.dataset.id), k=el.dataset.k; let v=parseFloat(el.value); if(isNaN(v)) return;
+    if(k==='y') v=Math.min(1,Math.max(.5,v/100)); s[k]=v; calc();
+  }));
+}
+function updateTable(res,bn,m){
+  st.forEach(s=>{
+    const r=res[s.id], tr=$('r_'+s.id); tr.classList.toggle('sel',s.id===sel);
+    const q=c=>tr.querySelector('.'+c);
+    q('o').textContent=fmt(m.orders[s.id]); q('lt').textContent=fmt(r.lot)+' '+(s.id==='comp'?'pl.':s.unit==='planchas'?'pl.':'pz');
+    q('ns').textContent=fmt(r.nset); q('su').textContent=fmt(r.su); q('ru').textContent=fmt(r.ru);
+    q('hm').textContent=s.maq?fmt(r.hm):fmt(r.tot)+' HH'; q('cp').textContent=s.maq?fmt(r.cap):'—'; q('sp').textContent=pct(r.sp);
+    q('u').innerHTML=s.maq?`<span class="bar"><i style="width:${Math.min(100,r.u*100)}%;background:${col(r.u)}"></i></span> <span class="pill" style="background:${col(r.u)}">${pct(r.u)}</span>${s.id===bn?' ◀':''}`:'<span class="small">mano de obra variable</span>';
+  });
+}
+
+function draw(res,bn,m){
+  const W=150,H=108,TOP=40;
+  const P={quote:[10,190],comp:[145,190],plan:[320,190],imp:[495,190],bob:[670,190],a3:[850,330],rq:[1030,50],st:[1030,190],term:[1215,190],ship:[1395,190]};
+  const PEOPLE={quote:['Alex Wascov (Ventas) + Jerry (estimador)','#f47230'],comp:['Sean Quinn','#257de0'],plan:['Sean Quinn','#257de0'],imp:['Sean Quinn','#257de0'],bob:['Sean Quinn','#257de0'],rq:['Rick Gomes','#00b894'],st:['Rick Gomes','#00b894'],a3:['Rick Gomes','#00b894'],term:['Joe Pensiero','#f2a600']};
+  const M=x=>fmt(x/1e6,2)+' M', cy=190+H/2;
+  const mid=k=>P[k][1]+H/2;
+  let g='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker><marker id="arq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7b4fd6"/></marker></defs>';
+  // transversal band
+  g+=`<rect x="0" y="0" width="1510" height="26" rx="6" fill="#f2f1ec"/><text x="12" y="17" font-size="12" fill="#333"><tspan font-weight="700">Transversales a toda la línea:</tspan>  ★ Fran Schuler — Control de calidad   ·   ★ Jim Worthen — Programación   ·   ★ Neil Rand — Urgencias (lleva la orden en mano por la planta)   ·   ★ Dave Rand — Presidente</text>`;
+  // QC zones
+  g+=`<rect x="135" y="${TOP}" width="693" height="410" rx="10" fill="#7b4fd6" fill-opacity=".05" stroke="#7b4fd6" stroke-opacity=".35" stroke-dasharray="5 4"/>`;
+  g+=`<text x="145" y="${TOP+16}" font-size="11.5" fill="#5b36b8" font-weight="600">Calidad · Inspector 1 por turno: Composición → Troquelado</text>`;
+  g+=`<rect x="838" y="${TOP}" width="672" height="470" rx="10" fill="#7b4fd6" fill-opacity=".05" stroke="#7b4fd6" stroke-opacity=".35" stroke-dasharray="5 4"/>`;
+  g+=`<text x="1502" y="${TOP+470-10}" text-anchor="end" font-size="11.5" fill="#5b36b8" font-weight="600">Calidad · Inspector 2 por turno: plegado y pegado, Terminación y despacho</text>`;
+  const edge=(d,c='#999',mk='ar',dash='')=>{ g+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="1.6" ${dash?`stroke-dasharray="${dash}"`:''} marker-end="url(#${mk})"/>`; };
+  edge(`M120,${cy} L143,${cy}`); edge(`M295,${cy} L318,${cy}`); edge(`M470,${cy} L493,${cy}`); edge(`M645,${cy} L668,${cy}`);
+  // from Bobst to the three
+  edge(`M820,${cy} L835,${cy} L835,${mid('rq')} L1028,${mid('rq')}`);
+  edge(`M835,${cy} L1028,${cy}`);
+  edge(`M835,${cy} L835,${mid('a3')} L848,${mid('a3')}`);
+  // 3A to RQ and Staude
+  edge(`M1000,${mid('a3')} L1012,${mid('a3')} L1012,${mid('st')+22} L1028,${mid('st')+22}`,'#b5b5b5');
+  edge(`M1012,${mid('st')+22} L1012,${mid('rq')+22} L1028,${mid('rq')+22}`,'#b5b5b5');
+  g+=`<text x="925" y="${P.a3[1]+H+40}" font-size="10.5" fill="#666" text-anchor="middle">la ventana se pega con la caja plana;</text><text x="925" y="${P.a3[1]+H+53}" font-size="10.5" fill="#666" text-anchor="middle">después sigue a Royal/Queen o Staude</text>`;
+  // to terminación and bypass
+  edge(`M1180,${mid('rq')} L1198,${mid('rq')} L1198,${cy} L1213,${cy}`); edge(`M1180,${cy} L1213,${cy}`);
+  edge(`M1198,172 L1382,172 L1382,${cy-22} L1393,${cy-22}`,'#b5b5b5','ar','5 3');
+  g+=`<text x="1290" y="166" font-size="10.5" fill="#666" text-anchor="middle">${M(m.ship-m.piecesOut.term)} pz directo a despacho</text>`;
+  edge(`M1365,${cy} L1393,${cy}`);
+  // final inspection
+  g+=`<line x1="1379" y1="${cy}" x2="1379" y2="${cy+80}" stroke="#7b4fd6" stroke-width="1.6" stroke-dasharray="3 3"/><line x1="1382" y1="${cy-22}" x2="1382" y2="${cy}" stroke="#7b4fd6" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+  g+=`<path d="M1379,${cy+80} l12,12 l-12,12 l-12,-12 z" fill="#fff" stroke="#7b4fd6" stroke-width="1.8"/><text x="1379" y="${cy+96}" font-size="10" font-weight="700" fill="#5b36b8" text-anchor="middle">QC</text>`;
+  g+=`<text x="1379" y="${cy+122}" font-size="11" fill="#5b36b8" text-anchor="middle" font-weight="600">Inspección final por muestreo</text><text x="1379" y="${cy+136}" font-size="10.5" fill="#555" text-anchor="middle">compara contra la prueba firmada</text><text x="1379" y="${cy+149}" font-size="10.5" fill="#555" text-anchor="middle">~15 min por pedido; en parciales</text><text x="1379" y="${cy+162}" font-size="10.5" fill="#555" text-anchor="middle">puede faltar la carpeta</text>`;
+  // PyP alert
+  g+=`<text x="1190" y="${50+16}" font-size="11" fill="#b42318" font-weight="600">⚠ Plegado y pegado: 6% scrap por adhesivo</text><text x="1205" y="${50+30}" font-size="11" fill="#b42318">y 1% rechazado por clientes (oct-11)</text>`;
+  // design loop
+  g+=`<path d="M170,${190+H} L170,${190+H+40} L128,${190+H+40} L128,${cy+12}" fill="none" stroke="#bbb" stroke-dasharray="4 3"/><text x="133" y="${190+H+55}" font-size="10.5" fill="#888">¿Diseño OK? No → rehacer</text>`;
+  const pill=(k,x,y,w)=>{ if(!PEOPLE[k]) return; const [n,c]=PEOPLE[k]; g+=`<g><rect x="${x}" y="${y}" width="${w}" height="18" rx="9" fill="#fff" stroke="${c}" stroke-width="1.4"/><text x="${x+10}" y="${y+13}" font-size="10.5" fill="${c}">★</text><text x="${x+22}" y="${y+13}" font-size="10.5" fill="#222">${n}</text></g>`; };
+  const simple=(id,t1,t2)=>{const [x,y]=P[id]; g+=`<rect x="${x}" y="${y+22}" width="110" height="${H-44}" rx="8" fill="#f2f1ec" stroke="#bbb"/><text x="${x+55}" y="${cy-3}" text-anchor="middle" font-size="12" font-weight="600">${t1}</text><text x="${x+55}" y="${cy+13}" text-anchor="middle" font-size="10.5" fill="#666">${t2}</text>`;};
+  simple('quote','Cotización','Ventas + prueba');
+  simple('ship','Despacho',M(m.ship)+' pz');
+  g+=`<g><rect x="2" y="${190+H-14}" width="128" height="34" rx="8" fill="#fff" stroke="#f47230" stroke-width="1.4"/><text x="10" y="${190+H}" font-size="10" fill="#f47230">★</text><text x="21" y="${190+H}" font-size="10" fill="#222">Alex Wascov (Ventas)</text><text x="21" y="${190+H+13}" font-size="10" fill="#222">+ Jerry (estimador)</text></g>`;
+  st.forEach(s=>{
+    const [x,y]=P[s.id], r=res[s.id], c=s.maq?col(r.u):'#7a8aa0', isB=s.id===bn, isS=s.id===sel;
+    g+=`<g class="node" onclick="sel='${s.id}';calc()">`;
+    g+=`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="9" fill="#fff" stroke="${isB?'#111':c}" stroke-width="${isB?3.5:2}" ${isS?'filter="drop-shadow(0 0 4px #1f4e79)"':''}/>`;
+    g+=`<rect x="${x}" y="${y}" width="${W}" height="24" rx="9" fill="${c}"/><rect x="${x}" y="${y+14}" width="${W}" height="10" fill="${c}"/>`;
+    g+=`<text x="${x+W/2}" y="${y+16}" text-anchor="middle" font-size="11.5" font-weight="650" fill="#fff">${s.sh}${s.maq?' ×'+s.maq:''}</text>`;
+    if(s.maq){
+      g+=`<text x="${x+W/2}" y="${y+50}" text-anchor="middle" font-size="22" font-weight="700" fill="${c}">${pct(r.u)}</text>`;
+      g+=`<text x="${x+W/2}" y="${y+68}" text-anchor="middle" font-size="10.5" fill="#555">setup ${pct(r.sp)} · ${s.turnos} turno${s.turnos>1?'s':''}</text>`;
+    } else {
+      g+=`<text x="${x+W/2}" y="${y+50}" text-anchor="middle" font-size="18" font-weight="700" fill="${c}">${fmt(r.tot)} HH</text>`;
+      g+=`<text x="${x+W/2}" y="${y+68}" text-anchor="middle" font-size="10.5" fill="#555">mano de obra variable</text>`;
+    }
+    g+=`<text x="${x+W/2}" y="${y+84}" text-anchor="middle" font-size="10.5" fill="#555">${s.id==='comp'?fmt(m.orders.comp)+' pedidos':'rinde '+pct(s.y,1)}</text>`;
+    g+=`<text x="${x+W/2}" y="${y+100}" text-anchor="middle" font-size="10.5" fill="#555">${s.id==='comp'?fmt(m.qty.comp)+' placas':'entran '+M(m.piecesIn[s.id])+' pz'}</text>`;
+    // QC badge
+    g+=`<g><title>Control en la estación: el supervisor aprueba la 1.ª pieza buena; el inspector revisa 2 piezas por hora</title><circle cx="${x+W-4}" cy="${y-11}" r="10" fill="#fff" stroke="#7b4fd6" stroke-width="1.6"/><text x="${x+W-4}" y="${y-7.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#5b36b8">QC</text></g>`;
+    if(isB) g+=`<text x="${x+W/2}" y="${y-8}" text-anchor="middle" font-size="11" font-weight="700">▼ CUELLO DE BOTELLA</text>`;
+    g+='</g>';
+    pill(s.id,x+8,y+H+6,W-16);
+  });
+  $('flow').innerHTML=g;
+}
+function notes(){
+  $('notes').innerHTML=Object.entries(NOTES).map(([k,[t,d]])=>`<div class="note ${k===sel?'sel':''}" style="border-color:${S(k).maq?col(_res[k].u):'#7a8aa0'}"><b>${t}</b>${d}</div>`).join('');
+}
+
+['g','gang','ch','par','urg','mv','ppp'].forEach(k=>$(k).addEventListener('input',e=>{L[k]=parseFloat(e.target.value);calc();}));
+$('bmStd').onclick=()=>{L.bm='std';calc();}; $('bmReal').onclick=()=>{L.bm='real';calc();};
+document.querySelectorAll('.presets button').forEach(b=>b.onclick=()=>applyPreset(b.dataset.p));
+
+const PILARES=[
+ {t:'Plan estratégico corporativo: qué negocio tomamos y cómo nos gobernamos',k:'E',col:'#b08a3e',items:[
+  {t:'1. Bayonne se gestiona con datos: transformación digital',s:'Un único sistema punta a punta, tablero online para el directorio y seguimiento de cada pedido',
+   q:'Decisión del directorio, con Dave Rand como patrocinador: desde la cotización hasta el despacho, toda la empresa opera en un único sistema corporativo. Se terminan las carpetas anotadas a mano, los tableros de imanes, las urgencias por teléfono y las decisiones por criterio individual. Las decisiones se toman con reglas acordadas entre áreas y datos en tiempo real. Lo visible para el board: un <b>tablero macro en tiempo real</b>, único para el directorio, Ventas y Operaciones, con 4–5 números: entregas a tiempo y completas, scrap, EVA por pedido, carga por estación (el sistema detecta solo cuál es el cuello de botella del momento) y OEE por máquina. Y hacia afuera: <b>seguimiento online de cada pedido</b>, primero interno y, cuando las entregas a tiempo mejoren, también visible para el cliente, como diferenciador frente a la competencia. El software es la herramienta; el cambio es de gestión. Las propuestas 5 a 8 son cómo se ejecuta.',
+   d:'Ya hubo un sistema y nadie lo usó: Quinn dice que "no sirve" porque muestra pedidos que no vio o que ya terminó, y su programa real es un tablero de imanes. Gomes no mira el programa. La producción se anota a mano y Worthen pierde horas rescatando datos. Las urgencias se deciden por teléfono con Rand y se ejecutan con Neil. Por eso el compromiso tiene que venir del directorio, no del área de sistemas. Rand hoy decide a ciegas: el atraso del 20% lo sabe Wascov de memoria y la pérdida de octubre se supo recién al cierre contable.',
+   c:[]},
+  {t:'2. Segmento objetivo: foco premium',s:'Diseño complejo y entrega confiable; la estrategia hecha regla',
+   q:'El directorio define a quién le vende Bayonne: diseño complejo, plegado difícil y entrega confiable. Esa definición viene primero y justifica los umbrales exigentes de la matriz de aceptación. Trampa a evitar: premium suele ser pedidos chicos, y cada uno cuesta 50 min de setup en la imprenta; premium no alcanza, también tiene que pagar su hora de imprenta. Mensaje al board: en la transición el volumen puede bajar; se vende menos, pero se gana más.',
+   d:'El fuerte histórico son tiradas chicas y caras. Ventas salió a "adaptar precios" (caramelos de 200.000 piezas, regalos corporativos). Material: del 55% de las ventas (2009) al 65% (oct-11). Margen bruto: del 27,9% al 9,3%.',
+   c:[['proy','Proyección']]},
+  {t:'3. Objetivos SMART cross a toda la compañía',s:'Dos metas generales (presentismo por uso del sistema y piezas buenas por hora de línea) y dos por área para Producción y Ventas',
+   q:'Metas comunes para que nadie gane a costa del otro. <b>Generales:</b> (1) el <b>presentismo se computa por uso del sistema</b>: deja de contar el fichaje en la terminal y pasa a contar que el operario cargue sus operaciones según el estándar de su puesto; así nadie marca presente y deja de usar el sistema (100% de los puestos en 3 meses). (2) <b>Una métrica única de capacidad y productividad</b>: piezas buenas despachadas por hora de línea (hoy ~24 mil), que mejora o empeora con cada área; meta +24% en 12 meses, igual a la capacidad que libera el plan en el cuello de botella. <b>Producción:</b> rinde de plegado y pegado del 90% al 98% en 3 meses (Rick Gomes); penalización por entregas tarde (21% → ≤ 5%) y por paradas no programadas por falla (−50%) en 6 meses (Quinn y Gomes). <b>Ventas:</b> carga pareja en el mes, medida con un <b>índice de balance</b> = % despachado en los últimos 4 días hábiles ÷ % que les tocaría con el mes parejo (~15%); hoy 2,2, meta ≤ 1,3 (33% → 20%) en 6 meses (Alex Wascov); y <b>comisión por margen o EVA del pedido</b>, no por facturación ⚑, desde el próximo trimestre: sin esto, Ventas sigue empujando pedidos en rojo aunque exista la matriz.',
+   d:'Hoy cada área se mide distinto: Ventas por volumen, la planta se da por "puntual" si saca un parcial, Quinn por mantener la máquina corriendo. La 3A ya rinde 98,2% en la misma planta. Los últimos 4 días hábiles de octubre concentraron el 33% de lo despachado y 44 de los 73 atrasos (Anexo 4); con el mes parejo serían ~15%. Gastos de venta: del 5,5% de las ventas en agosto al 8,3% en octubre (Anexo 1), y Wascov les dijo a sus vendedores que hagan lo que sea para ganar clientes. ⚑ El caso no explica cómo se paga a Ventas: la comisión por volumen es una hipótesis a validar.',
+   c:[['rq','Royal/Queen']]},
+  {t:'4. Contrato de aceptación entre partes para nuevos pedidos',s:'Fecha calculada por el sistema, dos firmas y una matriz según EVA y carga de planta',
+   q:'<b>La fecha de entrega la calcula el sistema</b>, no se promete de memoria: un algoritmo de capacidad (capable-to-promise) mira la ocupación real de cada máquina y los tiempos productivos estándar cargados en el sistema, preacordados entre Ventas y Operaciones, y devuelve la fecha posible. <b>Dos firmas y un pedido, una fecha:</b> Ventas trae el pedido y la fecha que el cliente necesita de verdad (chequeo de expectativas) y Operaciones valida la fecha del sistema; cada pedido tiene una sola fecha, se terminan los parciales de rescate, si el cliente quiere dos entregas entran como dos pedidos y un adelanto vuelve a entrar como urgente con su costo a la vista. El EVA del pedido lo calcula el sistema con tiempos reales, a partir de la Estimación de costos que hoy hace Jerry. La regla la ejecuta el software con una <b>matriz de aceptación</b>: EVA como % del ingreso (cortes 3, 6 y 9%) × carga del puesto más cargado (70 y 80%); según la celda, el pedido entra directo, necesita el OK conjunto de Ventas y Operaciones o la firma del presidente, y con el cuello lleno la cola se ordena por <b>EVA por hora de imprenta</b>. Compromiso mutuo: Operaciones entrega completo y en fecha; Ventas no apura por teléfono. Las fechas escalonadas desde la aceptación son el mecanismo para el objetivo de fin del empujón de fin de mes (3).',
+   d:'Hoy se promete la fecha estándar de 3 semanas sin mirar la planta (el sistema de Worthen suma 48 h de espera por operación, pero nadie lo usa) y el estimador rutea 30 min de setup en la Bobst cuando son 2–3 h. Octubre: 107 de 353 despachos parciales (43 extra), unas 2 fechas apuradas por día y el 21% tarde. Wascov: al cliente el parcial no le sirve; los clientes apuran porque oyeron que Bayonne no cumple.',
+   c:[['eva','Panel de EVA'],['par','Parciales'],['urg','Urgentes']]},
+]},
+ {t:'Sistema de gestión integral: cómo lo ejecutamos en la planta',k:'G',col:'#5f8a6c',items:[
+  {t:'5. El sistema corporativo como columna vertebral',s:'Ingesta de datos, control de tiempo, gestión financiera y comercial, y reglas que deciden',
+   q:'Es la estructura que sostiene la transformación digital (1): en el sistema entran ventas, cotizaciones, compras de papel, producción y despachos, y de él salen las decisiones, con reglas cargadas en él. El caso muestra la evidencia en la planta, por eso el detalle va por ahí. <b>Datos que entran:</b> los operarios cargan cada operación en las terminales de código de barras que ya existen; objetivo para ellos: no fichar entrada ni salida, porque el sistema deduce la jornada (y el sueldo) de lo que cargan, con control cruzado ⚑ contra las piezas que recibe la estación siguiente; el stock de papel también pasa al sistema. <b>Reglas que deciden:</b> la programación deja de depender del criterio de un solo gerente; las reglas las define un equipo (Quinn, Gomes, Worthen, que las codifica, Schuler por calidad y Wascov por prioridades) y el sistema las ejecuta: <b>ventana de agrupamiento en la Bobst</b> (se agrupa lo que llega en ~2 días; un pedido ajustado de fecha sale sin esperar), <b>ruteo automático en plegado y pegado</b> (menor tiempo por pieza buena; con rendimientos parejos, solo volumen, corte en ~11 mil piezas) en lugar de las 60 mil de Gomes, y ⚑ revisar la proporción crítica, que suma 48 h de espera por operación. <b>Cómo se registra el tiempo:</b> un estándar único para cada máquina que clasifica el tiempo en operativo, parada por falla, parada programada por mantenimiento y setup. El setup pasa a ser un tiempo medido, quedan a la vista los tiempos ociosos que hoy no se ven (esperas para agrupar, faltantes) y sale el <b>OEE</b> por estación. De acá salen los números del tablero de la tarjeta 1 y la medición del SMED y del mantenimiento (7).',
+   d:'El programa "no sirve" porque los datos llegan tarde y mal: la producción se anota a mano en carpetas y Worthen pierde horas por día rescatándolos; las terminales solo se usan para el presentismo y cada operario de Planchas lleva su propio registro de papel. Quinn retiene pedidos 1–2 semanas para agrupar 6–8; con grupos de 3 la Bobst sigue en capacidad (apartado de lotes). Los tiempos estándar salen de carpetas anotadas a mano: no se distingue cuánto es setup real, cuánto falla y cuánto espera. No hay que comprar hardware.',
+   c:[['bob','Troquelado'],['T','Ventana T'],['lotes','Lotes']]},
+  {t:'6. Flujo sincronizado con el cuello de botella',s:'Tambor, buffer y cuerda: colchón de 8 h antes de la imprenta y pedidos liberados a su ritmo',
+   q:'La imprenta marca el ritmo (tambor). Delante tiene un colchón de planchas cortadas de ~8 h (buffer) para que nunca pare. Planchas libera pedidos al ritmo de la imprenta y no antes (cuerda), para que no se inflen las colas. Junto con el objetivo de fin del empujón de fin de mes (3), mantiene la carga pareja durante el mes.',
+   d:'Hoy se libera trabajo sin mirar el cuello: colas largas, pedidos atrasados y urgentes que interrumpen. Por la ley de Little, menos trabajo en proceso = plazos más cortos con la misma capacidad.',
+   c:[['mant','Buffer'],['imp','Impresión']]},
+  {t:'7. Optimización operativa',s:'Primero el cuello: SMED, recetas de setup y mantenimiento preventivo',
+   q:'<b>Principio rector: primero el cuello de botella.</b> Cada hora que se gana en la imprenta es una hora de toda la planta; en las máquinas con holgura no vale la pena optimizar tanto. <b>SMED y recetas de setup:</b> cada setup se estudia (medir tarea por tarea, separar lo interno, con la máquina parada, de lo externo, con la máquina andando, pasar a externo todo lo posible y acortar lo que queda) y el resultado se escribe como receta por estación y tipo de producto (por ejemplo, alimentos con adhesivos aprobados por la FDA), guardada en el sistema por cliente: la base de conocimiento. Orden: imprenta, Bobst (2–3 h por troquel) y Royal/Queen. ⚑ Neil, bueno configurando en plegado y pegado, puede ayudar a escribirlas y enseñarlas. <b>Mantenimiento preventivo:</b> calendario por máquina, escalonado y sin parada general; Royal/Queen primero (pistolas, filtros, espadas), una vez por semana cada una; las máquinas con holgura paran en horario sin colchón y la imprenta fuera de turno (sábado a la tarde), protegida por el buffer. <b>Resultado en la imprenta:</b> deja de reimprimir el scrap de aguas abajo, baja el setup de 50 a 30 min y secuencia pedidos por colores; pasa del 100% a ~81% sin invertir. Oportunidad ⚑: aprovechar mejor la hoja en diseño (piezas por plancha). Tercer turno solo si hace falta; no se propone una máquina nueva porque el caso no da costos.',
+   d:'Gomes: el setup "rápido y sucio" funciona lento o falla, y su gente tuvo que aprender "varios trucos nuevos"; el saber está en la cabeza de dos o tres personas. En Royal/Queen hay un pico de adhesivo con residuo, una abrazadera de manguera de auto, un filtro que se cambia "cuando hace falta" y espadas a martillazos: "si se rompe algo, Mantenimiento lo atiende". La imprenta está al 100% a tiempo estándar, el 37% de sus horas es setup y se imprime un 12,4% más de lo que se despacha.',
+   c:[['imp','Impresión'],['mant','Mantenimiento'],['lotes','Lotes'],['so','Setup objetivo']]},
+  {t:'8. Calidad en el origen',s:'Prevenir con mantenimiento y setups; detectar con sensor y alertas',
+   q:'Prevenir: mantenimiento y setups estudiados y documentados (7). Detectar: sensor de línea de adhesivo ⚑ que expulse la pieza mala, con el inspector controlando el automatismo, y módulo de calidad en el sistema con alertas tempranas a la estación que originó el error.',
+   d:'Se revisan 2 piezas por hora en máquinas de 22.000–27.000 golpes por hora (menos de 1 en 10.000). Octubre: 6% de scrap por adhesivo y 1% de rechazos de clientes.',
+   c:[['rq','Royal/Queen'],['st','Staude']]},
+
+ ]}
+];
+const ROADMAP=[
+ ['0–3 meses','Mejoras rápidas, sin inversión',['Decisión de transformación digital del directorio (1)','Mantenimiento preventivo de Royal/Queen (7)','Recetas de setup y SMED en la imprenta (7)','Un pedido, una fecha: fin de los parciales de rescate (4)','Ventana de agrupamiento en la Bobst (5)','Objetivo SMART: Royal/Queen y Staude al 98% (3)'],'Rinde de PyP, horas de imprenta liberadas, % de parciales'],
+ ['3–6 meses','Reglas y datos',['Datos en tiempo real y registro de tiempos (5)','Contrato y matriz de aceptación (4)','Tambor, buffer y cuerda (6)','Objetivo SMART: fin del empujón de fin de mes (3)'],'Entregas a tiempo, EVA por pedido, carga del cuello'],
+ ['6–12 meses','Sistema completo y foco',['Reglas de programación completas y base de conocimiento (5, 7)','Tablero macro en tiempo real (1)','Calidad en dos capas con sensor (8)','Segmento premium e incentivos de Ventas (2, 3)'],'Margen hacia el 15% de 2010, VAN del plan']
+];
+const ACTORES=[
+ ['John Milliken','VP Operaciones (protagonista)','Eficiencia, menos scrap y coordinación con Ventas','Puerta de aceptación, reglas, OEE y tablero'],
+ ['Dave Rand','Presidente','Volver a ganar plata y dejar de autorizar urgencias por teléfono','Tablero con datos reales; las urgencias entran por la puerta con su costo'],
+ ['Alex Wascov','VP Ventas','Prometer fechas que se cumplan para ganar clientes nuevos','Fechas validadas, co-autor de las reglas de prioridad'],
+ ['Sean Quinn','Gerente Composición a Troquelado','Orden de pedidos alineado a la empresa, no solo a sus métricas','Programación asistida de grupos con tope de espera'],
+ ['Rick Gomes','Gerente Plegado y pegado','Flujo estable, sin corridas interrumpidas, y tiempo de mantenimiento','Fin de parciales y urgentes por teléfono; mantenimiento programado'],
+ ['Jim Worthen','Programador de planta','Datos automáticos para ajustar reglas y que el sistema se use','Datos en tiempo real y reglas acordadas por el equipo'],
+ ['Fran Schuler','Gerente Control de calidad','Mejor inspección, quizás con tecnología','Sensor + módulo de calidad con alertas a la estación de origen'],
+ ['Neil Rand','Tío de Dave, "expeditor" de urgencias','Que la empresa funcione y que no haya que salir a rescatar clientes','⚑ Rol de referente de setups en plegado y pegado'],
+ ['Joe Pensiero','Terminación','No absorber todas las demoras por ser el último','Plazos realistas desde el inicio'],
+ ['Operarios','Planta','Cobrar sin trámites','Cargar operaciones reemplaza al fichaje']
+];
+function go(k){
+  if(['rq','st','imp','bob','comp','plan','a3','term'].includes(k)){ sel=k; calc(); $('flow').scrollIntoView({behavior:'smooth',block:'center'}); }
+  else { const el=$(k); el.scrollIntoView({behavior:'smooth',block:['eva','proy','lotes','mant'].includes(k)?'start':'center'}); if(el.focus) el.focus(); }
+}
+$('mapa').innerHTML='';
+$('pilares').innerHTML=PILARES.map(p=>`<section style="margin-top:16px;border-radius:14px;background:${p.col}12;border:2px solid ${p.col};padding:0 0 14px 0;overflow:hidden">
+  <div style="background:${p.col};color:#fff;padding:12px 18px"><div style="font-size:18px;font-weight:700">${p.t.split(':')[0]}</div><div style="font-size:13px;opacity:.92">${(p.t.split(':')[1]||'').trim()} · ${p.items.length} propuestas</div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;padding:14px 16px 0">${p.items.map(i=>{const n=i.t.split('. ')[0], tt=i.t.slice(n.length+2); return `<div style="background:#fff;border-radius:10px;border:1px solid ${p.col}55;padding:12px 12px 10px;display:flex;flex-direction:column;gap:6px">
+    <div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none;background:${p.col};color:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-weight:700">${n}</span><div><b style="font-size:14px;line-height:1.25;display:block">${tt}</b><span class="small">${i.s}</span></div></div>
+    <details><summary class="small" style="cursor:pointer;color:${p.col};font-weight:600">Ver propuesta y evidencia</summary><div class="k" style="font-size:11.5px;color:var(--mut);text-transform:uppercase;margin-top:6px">Propuesta</div><p style="margin:2px 0;font-size:13px">${i.q}</p><div class="k" style="font-size:11.5px;color:var(--mut);text-transform:uppercase;margin-top:6px">Por qué (evidencia del caso)</div><p style="margin:2px 0;font-size:13px">${i.d}</p></details>
+    ${i.c.length?`<div>${i.c.map(([k,l])=>`<span class="chip" onclick="go('${k}')">${l}</span>`).join('')}</div>`:''}</div>`}).join('')}</div></section>`).join('');
+$('roadmap').innerHTML=ROADMAP.map(([w,t,it,k])=>`<div class="blk"><h3>${w} · ${t}</h3><ul class="small" style="color:var(--ink)">${it.map(x=>`<li>${x}</li>`).join('')}</ul><p class="small"><b>Se mide con:</b> ${k}</p></div>`).join('');
+$('actores').innerHTML='<tr><th>Actor</th><th style="text-align:left">Rol</th><th style="text-align:left">Qué necesita</th><th style="text-align:left">Qué le da el plan</th></tr>'+ACTORES.map(a=>`<tr>${a.map(x=>`<td style="text-align:left;white-space:normal">${x}</td>`).join('')}</tr>`).join('');
+
+// ---------- Lotes ----------
+const LX={T:5,lam:6/7,av:100,so:30,us:85,f:30};
+function texAll(){ if(!window.katex) return; document.querySelectorAll('[data-tex]').forEach(e=>{try{katex.render(e.dataset.tex,e,{throwOnError:false,displayMode:false})}catch(_){}}); }
+function texFallback(){ document.querySelectorAll('[data-tex]').forEach(e=>{ if(!e.innerHTML) e.textContent=e.dataset.tex; }); }
+function lineChart(svg,{xs,series,xLab,yMax,marks,xFmt}){
+  const W=svg.clientWidth||400,H=220,ml=40,mr=12,mt=10,mb=32;
+  const x0=xs[0],x1=xs[xs.length-1];
+  const X=x=>ml+(x-x0)/(x1-x0)*(W-ml-mr), Y=y=>mt+(1-Math.min(y,yMax)/yMax)*(H-mt-mb);
+  let g='';
+  for(let t=0;t<=yMax+1e-9;t+=0.5){ g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#ececec"/><text x="${ml-6}" y="${Y(t)+4}" font-size="11" fill="#666" text-anchor="end">${t*100}%</text>`; }
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(1)}" y2="${Y(1)}" stroke="#191919" stroke-dasharray="4 4"/>`;
+  const nt=6; for(let i=0;i<=nt;i++){ const v=x0+(x1-x0)*i/nt; g+=`<text x="${X(v)}" y="${H-mb+16}" font-size="11" fill="#666" text-anchor="middle">${xFmt(v)}</text>`; }
+  g+=`<text x="${(ml+W-mr)/2}" y="${H-2}" font-size="11" fill="#666" text-anchor="middle">${xLab}</text>`;
+  (marks||[]).forEach(m=>{ g+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${mt}" y2="${H-mb}" stroke="#999" stroke-dasharray="2 3"/><text x="${X(m.x)+4}" y="${mt+12}" font-size="11" fill="#444">${m.l}</text>`; });
+  series.forEach(se=>{ const d=xs.map((x,i)=>`${i?'L':'M'}${X(x).toFixed(1)},${Y(se.ys[i]).toFixed(1)}`).join(''); g+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="2"/>`; });
+  g+=`<line id="${svg.id}_cx" y1="${mt}" y2="${H-mb}" stroke="#666" style="display:none"/><rect x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}" fill="transparent"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML=g;
+  const tip=$('tip'), cx=document.getElementById(svg.id+'_cx');
+  svg.onmousemove=e=>{ const r=svg.getBoundingClientRect(), px=(e.clientX-r.left)*W/r.width; if(px<ml||px>W-mr){svg.onmouseleave();return;}
+    let i=Math.round((px-ml)/(W-ml-mr)*(xs.length-1)); i=Math.max(0,Math.min(xs.length-1,i));
+    cx.setAttribute('x1',X(xs[i])); cx.setAttribute('x2',X(xs[i])); cx.style.display='';
+    tip.style.display='block'; tip.style.left=(e.clientX+12)+'px'; tip.style.top=(e.clientY-10)+'px';
+    tip.innerHTML=`${xLab}: ${xFmt(xs[i])}<br>`+series.map(se=>`${se.n}: ${pct(se.ys[i])}`).join('<br>'); };
+  svg.onmouseleave=()=>{ tip.style.display='none'; cx.style.display='none'; };
+}
+function lotes(m){
+  // 1. Bobst
+  const b=S('bob'), capB=b.turnos*H_TURNO, A=LX.av/100;
+  const D=m.orders.bob/(b.maq*capB), p=(m.qty.bob/m.orders.bob)*b.run/60, Sb=L.ch;
+  const uN=n=>D/A*(Sb/n+p), nmin=D*Sb/(A-D*p), Tmin=nmin>0&&A>D*p?Math.max(0,(nmin-1)/LX.lam):Infinity;
+  const n=1+LX.lam*LX.T;
+  $('resBob').innerHTML=[
+   ['n mínimo',isFinite(nmin)&&A>D*p?fmt(nmin,2):'∞','pedidos por grupo'],
+   ['T mínima',isFinite(Tmin)?fmt(Tmin,1)+' días':'∞','ventana que asegura capacidad'],
+   ['Con T = '+fmt(LX.T,1)+' días',fmt(n,1)+' pedidos','por grupo'],
+   ['Utilización',pct(uN(n)),'Bobst con esa ventana'],
+   ['Espera media',fmt(LX.T/2,1)+' días','máx. '+fmt(LX.T,1)+' (el que abre el grupo)']
+  ].map(r=>`<div><span>${r[0]}</span><b style="${r[0]==='Utilización'?'color:'+col(uN(n)):''}">${r[1]}</b><span>${r[2]}</span></div>`).join('');
+  const Ts=[];for(let t=0;t<=12.0001;t+=0.25)Ts.push(t);
+  lineChart($('chBob'),{xs:Ts,series:[{n:'Utilización',c:'#257de0',ys:Ts.map(t=>uN(1+LX.lam*t))}],xLab:'Ventana T (días)',yMax:2,xFmt:v=>fmt(v,1),
+    marks:[...(isFinite(Tmin)&&Tmin<=12?[{x:Tmin,l:'T mín'}]:[]),{x:LX.T,l:'actual'}]});
+  $('txtBob').textContent=`Con D = ${fmt(D,3)} pedidos/h por máquina, p = ${fmt(p,2)} h por pedido y S = ${fmt(Sb,2)} h por cambio de troquel, alcanza con grupos de ${fmt(Math.ceil(nmin))} pedidos (ventana de ~${fmt(Tmin,1)} días). Quinn agrupa 6–8 y espera una semana o más: se queda con capacidad que no necesita y le roba días al plazo de 3 semanas. Bajar S (SMED) achica la ventana necesaria.`;
+  // 2. Imprenta
+  const im=S('imp'), capI=im.turnos*H_TURNO*60, Di=m.qty.imp/(im.maq*capI), pi=im.run, Bbar=m.qty.imp/m.orders.imp;
+  const uB=(Bx,Sx)=>Di*(Sx/Bx+pi), Bmin=Sx=>Di*pi<1?Di*Sx/(1-Di*pi):Infinity, Bu=Sx=>Di*pi<LX.us/100?Di*Sx/(LX.us/100-Di*pi):Infinity;
+  $('resImp').innerHTML=[
+   ['Pedido medio hoy',fmt(Bbar),'planchas por pedido'],
+   ['B mínimo (setup '+fmt(im.setup)+')',fmt(Bmin(im.setup)),'para u = 100%'],
+   ['B para u* '+LX.us+'%',fmt(Bu(im.setup)),'con setup actual'],
+   ['B para u* con setup '+LX.so,fmt(Bu(LX.so)),'planchas por pedido'],
+   ['Utilización hoy',pct(uB(Bbar,im.setup)),'→ '+pct(uB(Bbar,LX.so))+' con setup objetivo']
+  ].map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b><span>${r[2]}</span></div>`).join('');
+  const Bs=[];for(let x=3000;x<=25000;x+=250)Bs.push(x);
+  lineChart($('chImp'),{xs:Bs,series:[{n:'Setup actual',c:'#257de0',ys:Bs.map(x=>uB(x,im.setup))},{n:'Setup objetivo',c:'#f47230',ys:Bs.map(x=>uB(x,LX.so))}],xLab:'Planchas por pedido (B)',yMax:2,xFmt:v=>fmt(v/1000,0)+' mil',marks:[{x:Bbar,l:'hoy'}]});
+  $('txtImp').textContent=`La imprenta está justo en el borde: el pedido medio (${fmt(Bbar)} planchas) ${Bbar<Bmin(im.setup)?'está por debajo':'apenas supera'} del mínimo de ${fmt(Bmin(im.setup))}. Cada pedido chico que Ventas suma a precio bajo empuja la planta por encima del 100%. Dos salidas: bajar S, o que la puerta de aceptación cobre el setup a los pedidos por debajo de ${fmt(Bu(im.setup))} planchas. El scrap de plegado y pegado también sube D: mejorar rendimientos baja B mínimo.`;
+  // 3. PyP
+  const rq=S('rq'), stt=S('st');
+  const qstar=(rq.setup-stt.setup)/(stt.run-rq.run), qstarY=(rq.setup-stt.setup)/(stt.run/stt.y-rq.run/rq.y);
+  const uF=(st_,k,f)=>{const cap=st_.turnos*H_TURNO*60, d=m.qty[k]/(st_.maq*cap), B=m.qty[k]/m.orders[k]; return d*(st_.setup*(1+f)/B+st_.run);};
+  const f=LX.f/100;
+  $('resFG').innerHTML=[
+   ['q* en tiempo',fmt(qstar),'piezas: arriba de esto R/Q es más rápida'],
+   ['q* con rendimiento',fmt(qstarY),'piezas buenas'],
+   ['Regla de Gomes','60.000','piezas'],
+   ['Scrap por pedido',pct(1/rq.y-1,1)+' vs '+pct(1/stt.y-1,1),'piezas extra R/Q vs Staude'],
+   ['R/Q sin parciales → con f',pct(uF(rq,'rq',0))+' → '+pct(uF(rq,'rq',f)),'utilización'],
+   ['Staude sin → con f',pct(uF(stt,'st',0))+' → '+pct(uF(stt,'st',f)),'utilización']
+  ].map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b><span>${r[2]}</span></div>`).join('');
+  $('txtFG').textContent=`Por tiempo, la Royal/Queen conviene desde ~${fmt(qstar/1000,0)} mil piezas, no desde 60 mil. Pero plegado y pegado tiene capacidad de sobra, así que el tiempo no es la restricción: el criterio debería ser el scrap (R/Q tira ${pct(1/rq.y-1,1)} extra contra ${pct(1/stt.y-1,1)} de Staude), y cada pieza tirada se reimprime en el cuello de botella. Los parciales agregan un setup por pedido partido: en R/Q, con setups de ${rq.setup} min, es justo donde más duele, y son los setups apurados los que fallan con el adhesivo.`;
+  ['T','lam','av','so','us','f'].forEach(k=>{ $(k).value=LX[k]; const v=LX[k]; $('v_'+k).textContent= k==='T'?fmt(v,1)+' días':k==='lam'?fmt(v,2)+'/día':k==='av'||k==='us'||k==='f'?v+'%':v+' min'; });
+}
+['T','lam','av','so','us','f'].forEach(k=>$(k).addEventListener('input',e=>{LX[k]=parseFloat(e.target.value); if(k==='T'||k==='lam'){L.gang=Math.round((1+LX.lam*LX.T)*2)/2; $('gang').value=L.gang;} calc();}));
+$('gang').addEventListener('input',()=>{ LX.T=Math.max(0,(L.gang-1)/LX.lam); });
+window.addEventListener('resize',()=>calc());
+
+// ---------- EVA por pedido ----------
+const EV={q:20000,p:600,col:4,mq:'auto',a3:false,tm:false,w:12,sga:11.5,t:35,d:66,opp:false,ppp:3};
+const MAT_IN=(3285673.2844+597671.416)/9555096.97289445, CONV_TOT=525748.2456+116495.276+29883.5708+40520.096, SALES_OCT=5065011.85;
+function qStarRoute(){ const rq=S('rq'), st=S('st'); const d=st.run/st.y-rq.run/rq.y; return d>0?(rq.setup-st.setup)/d:Infinity; }
+function evaCalc(q,res,m){
+  const y=k=>S(k).y, mq = q>=qStarRoute() ? 'rq' : 'st';
+  // backward chain of pieces
+  const termIn = EV.tm ? q/y('term') : q;
+  const pypIn = termIn / y(mq);
+  const a3In = EV.a3 ? pypIn / y('a3') : pypIn;
+  const bobIn = a3In / y('bob'), impIn=bobIn/y('imp'), planIn=impIn/y('plan');
+  const ppp=EV.ppp, sh=x=>x/ppp;
+  const bobSet = L.bm==='real' ? L.ch/L.gang : S('bob').setup/60;
+  const rows=[
+    ['Composición',S('comp').setup/60, EV.col*S('comp').run/60, EV.col+' placas'],
+    ['Planchas',S('plan').setup/60, sh(planIn)*S('plan').run/60, fmt(sh(planIn))+' pl.'],
+    ['Impresión',S('imp').setup/60, sh(impIn)*S('imp').run/60, fmt(sh(impIn))+' pl.'],
+    ['Troquelado',bobSet, sh(bobIn)*S('bob').run/60, fmt(sh(bobIn))+' pl.'],
+  ];
+  if(EV.a3) rows.push(['3A',S('a3').setup/60, a3In*S('a3').run/60, fmt(a3In)+' pz']);
+  rows.push([mq==='rq'?'Royal/Queen':'Staude',S(mq).setup/60, pypIn*S(mq).run/60, fmt(pypIn)+' pz']);
+  if(EV.tm) rows.push(['Terminación',S('term').setup/60, termIn*S('term').run/60, fmt(termIn)+' pz']);
+  const hours=rows.reduce((a,r)=>a+r[1]+r[2],0), pressH=rows[2][1]+rows[2][2];
+  const matPz=MAT_IN*3/ppp; const rev=q*EV.p/1000, mat=planIn*matPz, scrapMat=(planIn-q)*matPz, conv=hours*CONV_RATE, sga=rev*EV.sga/100, opp=EV.opp?pressH*OPP_RATE:0;
+  const ebit=rev-mat-conv-sga-opp, nopat=ebit*(1-EV.t/100), cap=(mat+conv)*EV.d/365, eva=nopat-EV.w/100*cap;
+  return {mq,rows,hours,pressH,rev,mat,scrapMat,conv,sga,opp,ebit,nopat,cap,eva,planIn};
+}
+let CONV_RATE=0, OPP_RATE=0;
+// Matriz de aceptación: umbrales de EVA (% del ingreso) × carga del puesto más cargado
+const CUTS=[0.03,0.06,0.09];
+const LV={r:{c:'#d9776b',t:'#b42318',who:'No se toma: no cubre el riesgo',s:'no se toma',n:'rojo'},
+ o:{c:'#e8a27a',t:'#a3401a',who:'Requiere la firma del Presidente',s:'Presidente (Rand)',n:'naranja'},
+ y:{c:'#e6c25e',t:'#8a5a00',who:'Requiere el OK conjunto de Ventas y Operaciones',s:'OK Ventas + Operaciones',n:'amarillo'},
+ g:{c:'#7fb08a',t:'#0a6b18',who:'Se toma: entra directo',s:'se toma directo',n:'verde'}};
+const LOADS=[[0.70,'Carga < 70%'],[0.80,'Carga 70–80%'],[Infinity,'Carga > 80%']];
+const ROWS=[['r','g','g','g'],['r','y','g','g'],['r','o','y','g']];
+const loadNow=()=> (window._res&&window._bn)? window._res[window._bn].u : 1;
+const rowIdx=l=> l<0.70?0 : l<0.80?1 : 2;
+const colIdx=e=> e<CUTS[0]?0 : e<CUTS[1]?1 : e<CUTS[2]?2 : 3;
+const band=e=>{ const k=ROWS[rowIdx(loadNow())][colIdx(e)]; const v=LV[k]; return {...v,k}; };
+function chartBands(){ const row=ROWS[rowIdx(loadNow())], edges=[-Infinity,...CUTS,Infinity], out=[];
+  const lab=(i,j)=> i===0&&j===0?'EVA < 3%': j===3? `EVA ≥ ${CUTS[i-1]*100}%` : `${CUTS[i-1]*100}–${CUTS[j]*100}%`;
+  for(let i=0;i<4;i++){ let j=i; while(j<3&&row[j+1]===row[i]) j++; const v=LV[row[i]];
+    out.push({k:row[i],c:v.c,t:v.t,lo:edges[i],hi:edges[j+1],l:(i===0?'EVA < 3%':(j===3?`EVA ≥ ${fmt(CUTS[i-1]*100)}%`:`${fmt(CUTS[i-1]*100)}–${fmt(CUTS[j]*100)}%`))+' · '+v.s}); i=j; }
+  return out; }
+function matrix(r){
+  const l=loadNow(), ri=rowIdx(l), ci=colIdx(r.eva/r.rev);
+  let h='<tr><th>Carga del puesto más cargado</th><th>EVA &lt; 3%</th><th>3–6%</th><th>6–9%</th><th>≥ 9%</th></tr>';
+  LOADS.forEach(([_,lab],i)=>{ h+=`<tr style="${i===ri?'outline:2px solid #1f4e79':''}"><td style="text-align:left;font-weight:${i===ri?700:400}">${lab}${i===ri?' ◀ hoy':''}</td>`+ROWS[i].map((k,j)=>`<td style="background:${LV[k].c}${i===ri&&j===ci?'':'33'};color:${i===ri&&j===ci?'#fff':LV[k].t};font-weight:${i===ri&&j===ci?700:500};text-align:center;white-space:normal">${LV[k].s}${i===ri&&j===ci?' ● pedido':''}</td>`).join('')+'</tr>'; });
+  $('tMatrix').innerHTML=h;
+  $('txtMatrix').textContent=`Hoy el puesto más cargado es ${S(window._bn).sh} al ${pct(l)}, así que rige la fila "${LOADS[ri][1]}". El pedido cargado deja un EVA del ${pct(r.eva/r.rev,1)} del ingreso: ${(w=>w.charAt(0).toLowerCase()+w.slice(1))(band(r.eva/r.rev).who)}. Mové los escenarios de arriba (por ejemplo "Ejemplo de mejora") y vas a ver cómo la planta con más aire relaja la regla.`;
+}
+function eva(res,m){
+  const totH=Object.values(res).reduce((a,r)=>a+r.tot,0);
+  CONV_RATE=CONV_TOT/totH;
+  OPP_RATE=(SALES_OCT-3285673.2844-597671.416)/res.imp.tot;
+  $('eMat').textContent=fmt(MAT_IN,3); $('eConv').textContent=fmt(CONV_RATE,0); $('eOpp').textContent=fmt(OPP_RATE,0);
+  const r=evaCalc(EV.q,res,m);
+  // price for EVA=0 (EVA linear in price)
+  const save=EV.p; EV.p=0; const e0=evaCalc(EV.q,res,m).eva; EV.p=1000; const e1=evaCalc(EV.q,res,m).eva; EV.p=save;
+  const pMin=-e0/(e1-e0)*1000;
+  const qs=[]; for(let q=1000;q<=250000;q=Math.max(q+500,Math.round(q*1.08/500)*500)) qs.push(q);
+  const ys=qs.map(q=>evaCalc(q,res,m).eva/q*1000);
+  let qMin=null; for(let i=0;i<qs.length;i++){ if(ys[i]>=0){ qMin=qs[i]; break; } }
+  $('resEva').innerHTML=[
+   ['Ingreso','US$ '+fmt(r.rev),fmt(EV.q)+' piezas'],
+   ['Resultado operativo','US$ '+fmt(r.ebit),pct(r.ebit/r.rev,1)+' de margen'],
+   ['EVA del pedido','US$ '+fmt(r.eva), pct(r.eva/r.rev,1)+' del ingreso'],
+   ['Semáforo de aprobación',band(r.eva/r.rev).who.split(':')[0],band(r.eva/r.rev).who.split(':')[1]||''],
+   ['Precio mínimo (EVA = 0)','US$ '+fmt(pMin)+' /mil','vs. US$ '+fmt(EV.p)+' cargado'],
+   ['Pedido mínimo a este precio',qMin?fmt(qMin)+' pz':'no llega','con estas máquinas'],
+   ['Horas de imprenta',fmt(r.pressH,2)+' h','de las '+fmt(r.hours,1)+' h totales'],
+   ['EVA por hora de imprenta','US$ '+fmt(r.eva/r.pressH),'puntaje para priorizar pedidos']
+  ].map((x,i)=>`<div style="${i===3?'background:'+band(r.eva/r.rev).c+'26;border-left:4px solid '+band(r.eva/r.rev).c:''}"><span>${x[0]}</span><b style="${i===2?'color:'+(r.eva>=0?'#0a7a1e':'#b42318'):i===3?'color:'+band(r.eva/r.rev).t:''}">${x[1]}</b><span>${x[2]}</span></div>`).join('');
+  $('tEva').innerHTML='<tr><th>Estación</th><th>Volumen</th><th>h setup</th><th>h corrida</th><th>Setup %</th></tr>'+r.rows.map(x=>`<tr><td>${x[0]}</td><td>${x[3]}</td><td>${fmt(x[1],2)}</td><td>${fmt(x[2],2)}</td><td>${pct(x[1]/(x[1]+x[2]))}</td></tr>`).join('')
+   +`<tr><td colspan="5" style="text-align:left;padding-top:10px"><b>Costos</b></td></tr>`
+   +[['Material (incluye el scrap)',r.mat],['  de eso, scrap',r.scrapMat],['Conversión (mano de obra y gastos de planta)',r.conv],['Venta y administración',r.sga],['Oportunidad de la imprenta',r.opp],['Cargo por capital (WACC × capital)',EV.w/100*r.cap]]
+     .map(([l,v])=>`<tr><td colspan="4" style="text-align:left;white-space:normal">${l}</td><td>US$ ${fmt(v)}</td></tr>`).join('');
+  const W=$('chEva').clientWidth||400,H=220,ml=52,mr=12,mt=10,mb=32;
+  const lx=v=>Math.log(v), X=v=>ml+(lx(v)-lx(1000))/(lx(250000)-lx(1000))*(W-ml-mr);
+    const lo=-EV.p*0.25, hi=Math.max(EV.p*0.2,Math.min(EV.p*0.5,Math.max(...ys)*1.05)), Y=v=>mt+(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo)*(H-mt-mb);
+  let g='';
+  chartBands().forEach(b=>{ const top=b.hi===Infinity?hi:b.hi*EV.p, bot=b.lo===-Infinity?lo:b.lo*EV.p; g+=`<rect x="${ml}" y="${Y(top)}" width="${W-ml-mr}" height="${Math.max(0,Y(bot)-Y(top))}" fill="${b.c}" fill-opacity=".13"/>${(Y(bot)-Y(top))>=15?`<text x="${b.k==='r'?W-mr-6:ml+6}" y="${b.k==='r'?Y(bot)-6:Y(top)+12}" font-size="10.5" fill="${b.t}" text-anchor="${b.k==='r'?'end':'start'}" font-weight="600">${b.l}</text>`:''}`; }); const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))); const st5=Math.ceil((hi-lo)/4/step)*step;
+  for(let t=Math.ceil(lo/st5)*st5;t<=hi;t+=st5) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#ececec"/><text x="${ml-6}" y="${Y(t)+4}" font-size="11" fill="#666" text-anchor="end">${fmt(t)}</text>`;
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#191919" stroke-dasharray="4 4"/>`;
+  [1000,2000,5000,10000,20000,50000,100000,250000].forEach(v=>g+=`<text x="${X(v)}" y="${H-mb+16}" font-size="11" fill="#666" text-anchor="middle">${v>=1000?fmt(v/1000)+' mil':v}</text>`);
+  g+=`<text x="${(ml+W-mr)/2}" y="${H-2}" font-size="11" fill="#666" text-anchor="middle">Piezas del pedido (escala logarítmica) · eje vertical: US$ de EVA por mil piezas</text>`;
+  [[EV.q,'pedido'],...(qMin?[[qMin,'mínimo']]:[])].forEach(([v,l])=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${mt}" y2="${H-mb}" stroke="#999" stroke-dasharray="2 3"/><text x="${X(v)+4}" y="${mt+12}" font-size="11" fill="#444">${l}</text>`);
+  g+=`<path d="${qs.map((q,i)=>`${i?'L':'M'}${X(q).toFixed(1)},${Y(ys[i]).toFixed(1)}`).join('')}" fill="none" stroke="#257de0" stroke-width="2"/>`;
+  g+=`<line id="chEva_cx" y1="${mt}" y2="${H-mb}" stroke="#666" style="display:none"/>`;
+  const svg=$('chEva'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML=g;
+  const tip=$('tip'), cx=$('chEva_cx');
+  svg.onmousemove=e=>{ const b=svg.getBoundingClientRect(), px=(e.clientX-b.left)*W/b.width; if(px<ml||px>W-mr){svg.onmouseleave();return;}
+    const v=Math.exp(lx(1000)+(px-ml)/(W-ml-mr)*(lx(250000)-lx(1000))); let i=0,best=1e18; qs.forEach((q,j)=>{const d=Math.abs(lx(q)-lx(v)); if(d<best){best=d;i=j;}});
+    cx.setAttribute('x1',X(qs[i])); cx.setAttribute('x2',X(qs[i])); cx.style.display='';
+    tip.style.display='block'; tip.style.left=(e.clientX+12)+'px'; tip.style.top=(e.clientY-10)+'px';
+    tip.innerHTML=`${fmt(qs[i])} piezas<br>EVA: US$ ${fmt(ys[i])} por mil<br>EVA del pedido: US$ ${fmt(ys[i]*qs[i]/1000)}`; };
+  svg.onmouseleave=()=>{ tip.style.display='none'; cx.style.display='none'; };
+  matrix(r);
+  $('eRoute').innerHTML=`Punto de corte hoy: <b>${fmt(qStarRoute())} piezas</b> (Royal/Queen rinde ${pct(S('rq').y,1)}, Staude ${pct(S('st').y,1)}). Este pedido de ${fmt(EV.q)} piezas va a <b>${r.mq==='rq'?'Royal/Queen':'Staude'}</b>. Regla actual de Gomes, reemplazada: 60.000 piezas.`;
+  $('lgEva').innerHTML=chartBands().reverse().map(b=>`<i style="background:${b.c};height:10px;width:10px"></i>${b.l}`).join(' ');
+  $('txtEva').textContent=`Con estos supuestos, un pedido de ${fmt(EV.q)} piezas a US$ ${fmt(EV.p)} por mil ${r.eva>=0?'crea':'destruye'} valor (US$ ${fmt(r.eva)}). Los setups pesan igual sea el pedido grande o chico, así que por debajo de ${qMin?fmt(qMin)+' piezas':'cualquier tamaño'} este precio no los cubre. Esto es lo que Ventas y Operaciones mirarían en la puerta de aceptación: hoy el pedido cae en "${band(r.eva/r.rev).who}".`;
+  const set=(id,on)=>$(id).classList.toggle('on',on);
+  set('ec4',EV.col===4); set('ec6',EV.col===6); set('e3a',EV.a3); set('etm',EV.tm); set('eoN',!EV.opp); set('eoY',EV.opp);
+  const map={eq:'q',ep:'p',ew:'w',es:'sga',et:'t',ed:'d',epp:'ppp'};
+  Object.entries(map).forEach(([id,k])=>{ $(id).value=EV[k]; const v=EV[k]; $('v_'+id).textContent= id==='eq'?fmt(v)+' pz': id==='ep'?'US$ '+fmt(v): id==='ed'?v+' días': id==='epp'?v+' por hoja': fmt(v,1)+'%'; });
+
+}
+Object.entries({eq:'q',ep:'p',ew:'w',es:'sga',et:'t',ed:'d',epp:'ppp'}).forEach(([id,k])=>$(id).addEventListener('input',e=>{EV[k]=parseFloat(e.target.value);calc();}));
+[['ec4',()=>EV.col=4],['ec6',()=>EV.col=6],['e3a',()=>EV.a3=!EV.a3],['etm',()=>EV.tm=!EV.tm],['eoN',()=>EV.opp=false],['eoY',()=>EV.opp=true]].forEach(([id,f])=>$(id).onclick=()=>{f();calc();});
+
+// ---------- Mantenimiento y buffers ----------
+const MT={inc:false,sab:true,buf:8,pm:{comp:2,plan:4,imp:6,bob:4,rq:8,st:4,a3:4}};
+const MCOL={plan:'#6a4ce2',imp:'#d9776b',bob:'#257de0',rq:'#f47230',st:'#00a888',a3:'#d28e05'};
+function mant(res,m,bn){
+  const ids=['comp','plan','imp','bob','rq','st','a3'];
+  const prio={rq:'1 · urgente (calidad)',imp:'1 · crítica (cuello de botella)',st:'2 · calidad',bob:'2 · alimenta a PyP',plan:'2 · alimenta al cuello',a3:'3',comp:'3'};
+  let rows='<tr><th>Estación</th><th>Máq.</th><th>Utilización hoy</th><th>Holgura h/máq./mes</th><th>Mantenimiento h/máq./mes ⚑</th><th>Utilización con mantenimiento</th><th>Dónde entra</th><th>Buffer</th><th>Prioridad</th></tr>';
+  ids.forEach(k=>{
+    const s=S(k), r=res[k], slack=r.cap-r.hm, pmh=MT.pm[k];
+    const outside = k==='imp' && MT.sab;
+    const u2 = (outside||MT.inc) ? r.u : (r.hm+pmh)/r.cap;
+    const where = outside ? 'Fuera de turno: sábado a la tarde' : (pmh<=slack ? 'En horario, usando la holgura' : 'No entra: hay que liberar capacidad o parar fuera de turno');
+    const buf = k==='imp' ? 'Sí: planchas cortadas antes de la imprenta' : (k===bn ? 'Sí' : 'No hace falta');
+    rows+=`<tr><td>${s.name}</td><td>${s.maq}</td><td><span class="pill" style="background:${col(r.u)}">${pct(r.u)}</span></td><td>${fmt(slack)}</td>
+      <td><input type="number" min="0" max="40" step="1" data-pm="${k}" value="${pmh}"></td>
+      <td><span class="pill" style="background:${col(u2)}">${pct(u2)}</span></td><td style="text-align:left;white-space:normal">${where}</td><td style="text-align:left;white-space:normal">${buf}</td><td style="text-align:left">${prio[k]}</td></tr>`;
+  });
+  $('tMant').innerHTML=rows;
+  $('tMant').querySelectorAll('input[data-pm]').forEach(el=>el.addEventListener('change',()=>{const v=parseFloat(el.value); if(!isNaN(v)){MT.pm[el.dataset.pm]=v; calc();}}));
+  // buffer
+  const im=S('imp'), rate=m.qty.imp/(im.turnos*H_TURNO), Bbar=m.qty.imp/m.orders.imp;
+  const bufSheets=rate*MT.buf, bufOrders=bufSheets/Bbar;
+  $('v_mb').textContent=MT.buf+' h'; $('mb').value=MT.buf;
+  $('msY').classList.toggle('on',MT.sab); $('miY').classList.toggle('on',MT.inc); $('miN').classList.toggle('on',!MT.inc); $('msN').classList.toggle('on',!MT.sab);
+  $('txtBuf').textContent=`La imprenta consume unas ${fmt(rate)} planchas por hora entre las dos máquinas. Para cubrir ${MT.buf} h hace falta un colchón de ~${fmt(bufSheets)} planchas cortadas, unos ${fmt(bufOrders,1)} pedidos medios. Por la ley de Little, ese colchón suma ~${MT.buf} h de espera a cada pedido: es barato frente a los 7 días de la espera para agrupar en la Bobst. La cuerda: Planchas libera pedidos al ritmo de la imprenta, no antes, para que el colchón no se infle. Sin buffer en las otras estaciones, porque tienen holgura.`;
+  const box=(x,y,w,t,sub,c,bold)=>`<rect x="${x}" y="${y}" width="${w}" height="54" rx="8" fill="#fff" stroke="${c}" stroke-width="${bold?3:1.6}"/><text x="${x+w/2}" y="${y+23}" text-anchor="middle" font-size="12" font-weight="700" fill="#222">${t}</text><text x="${x+w/2}" y="${y+40}" text-anchor="middle" font-size="10.5" fill="#555">${sub}</text>`;
+  const ar=(x1,x2,y)=>`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#999" stroke-width="1.6" marker-end="url(#ar2)"/>`;
+  let g=`<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>`;
+  g+=box(10,90,96,'Liberación','de pedidos','#999');
+  g+=ar(106,128,117)+box(128,90,96,'Planchas','Jagenburg',MCOL.plan);
+  g+=ar(224,244,117);
+  g+=`<path d="M246,96 L306,96 L276,140 Z" fill="#e6c25e" fill-opacity=".35" stroke="#d28e05" stroke-width="1.6"/><text x="276" y="114" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8a5a00">BUFFER</text><text x="276" y="156" text-anchor="middle" font-size="10.5" fill="#8a5a00">${fmt(bufSheets/1000)} mil pl.</text>`;
+  g+=ar(308,330,117)+box(330,90,110,'Impresión','TAMBOR (cuello)',MCOL.imp,true);
+  g+=ar(440,460,117)+box(460,90,80,'Bobst','holgura','#bbb');
+  g+=ar(540,556,117)+box(556,90,78,'PyP →','despacho','#bbb');
+  g+=`<path d="M385,90 C385,30 58,30 58,88" fill="none" stroke="#d9776b" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ar2)"/><text x="222" y="40" text-anchor="middle" font-size="11" fill="#b42318" font-weight="600">CUERDA: se libera al ritmo de la imprenta</text>`;
+  $('dbr').innerHTML=g;
+  // calendar
+  const days=['L','M','X','J','V','S½'];
+  const mach=[['plan','Jagenburg (Planchas)',[[1,5],[3,5]]],['imp','Heidelberg 4 colores',[[2,5]]],['imp','Heidelberg 6 colores',[[4,5]]],['bob','Bobst 1',[[2,2]]],['bob','Bobst 2',[[4,2]]],
+    ['rq','Queen 1',[[1,0],[2,0],[3,0],[4,0]]],['rq','Queen 2',[[1,2],[2,2],[3,2],[4,2]]],['rq','Royal',[[1,4],[2,4],[3,4],[4,4]]],
+    ['st','Staude 1',[[1,1]]],['st','Staude 2',[[2,1]]],['st','Staude 3',[[3,1]]],['st','Staude 4',[[4,1]]],['a3','3A 1',[[1,3]]],['a3','3A 2',[[3,3]]]];
+  let c='<tr><th></th>'+[1,2,3,4].map(w=>`<th colspan="6" class="wk">Semana ${w}</th>`).join('')+'</tr><tr><th></th>'+[1,2,3,4].map(()=>days.map((d,i)=>`<th${i===0?' class="wk"':''}>${d}</th>`).join('')).join('')+'</tr>';
+  mach.forEach(([k,n,slots])=>{
+    const per=MT.pm[k]/slots.length;
+    c+=`<tr><td class="n"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${MCOL[k]};margin-right:5px"></span>${n}</td>`;
+    for(let w=1;w<=4;w++) for(let d=0;d<6;d++){
+      const on=slots.some(([sw,sd])=>sw===w&&sd===d), outside=k==='imp'&&MT.sab;
+      c+= on?`<td class="pm${d===0?' wk':''}" style="background:${MCOL[k]}" title="${n}: ${fmt(per,1)} h de mantenimiento${outside?' (fuera de turno)':''}">${fmt(per,0)}h</td>`:`<td${d===0?' class="wk"':''}></td>`;
+    }
+    c+='</tr>';
+  });
+  $('cal').innerHTML=c;
+  $('calLg').textContent=`Cada celda muestra las horas de la parada (el total mensual de la tabla dividido por la cantidad de paradas). Criterio: Royal/Queen, una parada semanal por máquina, en días distintos, porque es la prioridad por calidad y le sobra capacidad. Staude, 3A y Bobst rotan para que nunca pare más de una máquina del mismo tipo a la vez. La Jagenburg para sábados alternos, con el buffer cubriendo a la imprenta. Las Heidelberg paran sábado a la tarde, ${MT.sab?'fuera de turno':'dentro del horario'}, una por vez.`;
+}
+$('mb').addEventListener('input',e=>{MT.buf=parseFloat(e.target.value);calc();});
+$('msY').onclick=()=>{MT.sab=true;calc();}; $('miN').onclick=()=>{MT.inc=false;calc();}; $('miY').onclick=()=>{MT.inc=true;calc();}; $('msN').onclick=()=>{MT.sab=false;calc();};
+
+// ---------- Proyección 5 años ----------
+const FY={sales:39951516.02,mat:0.594747136702023,scrap:0.0884295163605659,mod:0.0856457837006006,ot:0.00913910424158167,ind:0.0047334938077276,otr:0.0161809589487513,sga:0.122085344552089,res:3157714.358574};
+const OCT={sales:5065012,mat:3285673.2844/5065012,scrap:597671.416/5065012,ot:116495.276/5065012};
+const PJ={g:7,pp:0,pr:0,pu:85,py:3,om:12,pm:56.4,pi:250000,pc:150000,pk:30,base:'I'};
+// rampa lineal que se completa en M meses; promedio de avance dentro del año t
+function rampAvg(t,M){ if(t===0) return 0; let acc=0; for(let k=0;k<120;k++){ const mo=12*(t-1)+12*(k+0.5)/120; acc+=Math.min(1,mo/M); } return acc/120; }
+function yearCalc(t,p,fo,fc){
+  const idx=t===0?1:Math.pow(1+p.g,t)*(1-p.rech), ceil=OCT.sales*12*(1+p.cap)*p.util;
+  const sb=t===0?FY.sales:Math.min(FY.sales*idx,ceil), sales=sb*(1+p.price*fc);
+  const L_=(b,o)=>b+(o-b)*fo;
+  const cost=sb*(L_(FY.mat,p.mat)+L_(FY.scrap,p.scrap)+FY.mod+L_(FY.ot,p.ot)+FY.ind+FY.otr)+sales*(t===0?FY.sga:p.sga)+(t===0?0:p.cost);
+  const res=sales-cost, nopat=res*(1-EV.t/100), eva=nopat-sales*p.capr*EV.w/100;
+  return {t,sales,res,marg:res/sales,eva,capped:t>0&&FY.sales*idx>ceil};
+}
+function series(p){
+  const out=[];
+  for(let t=0;t<=5;t++) out.push(yearCalc(t,p,rampAvg(t,p.opM),t===0?0:Math.min(1,(t-0.5)/p.years)));
+  return out;
+}
+function irr(fl){ const f=r=>fl.reduce((a,x,t)=>a+x/Math.pow(1+r,t),0); let lo=-0.9,hi=50; if(f(lo)*f(hi)>0) return null; for(let i=0;i<200;i++){ const mid=(lo+hi)/2; if(f(lo)*f(mid)<=0) hi=mid; else lo=mid; } return (lo+hi)/2; }
+function proj(res,m,bn){
+  if(window._u0===undefined){ window._u0=res[bn].u; window._w0=m.piecesIn.plan/m.ship-1; }
+  const u=res[bn].u, waste=m.piecesIn.plan/m.ship-1;
+  const capLib=window._u0/u-1, scrapObj=OCT.scrap*waste/window._w0, otObj=0.005+(OCT.ot-0.005)*Math.min(1,Math.max(0,(u-0.8)/0.2));
+  const pPlan={g:PJ.g/100,rech:PJ.pr/100,cap:capLib,util:PJ.pu/100,price:PJ.pp/100,years:PJ.py,opM:PJ.om,mat:PJ.pm/100,scrap:scrapObj,ot:otObj,sga:FY.sga,cost:PJ.pc,capr:PJ.pk/100};
+  const plan=series({g:PJ.g/100,rech:PJ.pr/100,cap:capLib,util:PJ.pu/100,price:PJ.pp/100,years:PJ.py,opM:PJ.om,mat:PJ.pm/100,scrap:scrapObj,ot:otObj,sga:FY.sga,cost:PJ.pc,capr:PJ.pk/100});
+  const iner=series({g:PJ.g/100,rech:0,cap:0,util:0.75,price:0,years:2,opM:24,mat:OCT.mat,scrap:OCT.scrap,ot:OCT.ot,sga:FY.sga,cost:0,capr:0.35});
+  const sq=[0,1,2,3,4,5].map(t=>({t,sales:FY.sales,res:FY.res,marg:FY.res/FY.sales,eva:FY.res*(1-EV.t/100)-FY.sales*0.35*EV.w/100}));
+  const base=PJ.base==='I'?iner:sq, bname=PJ.base==='I'?'Inercia':'Statu quo (se repite 2011)';
+  const fl=[-PJ.pi,...[1,2,3,4,5].map(t=>(plan[t].res-base[t].res)*(1-EV.t/100))];
+  const van=fl.reduce((a,x,t)=>a+x/Math.pow(1+EV.w/100,t),0), tir=irr(fl);
+  const tirTxt= tir===null?'no aplica': tir>2?'> 200%':pct(tir,0);
+  $('pjLinks').innerHTML=[
+   ['Cuello de botella hoy',S(bn).sh+' · '+pct(u),'diagrama y estaciones'],
+   ['Capacidad liberada',(capLib>=0?'+':'')+pct(capLib,1),'vs. Anexo 2'],
+   ['Scrap objetivo',pct(scrapObj,1)+' de ventas','octubre: '+pct(OCT.scrap,1)+'; sale de los rendimientos'],
+   ['Horas extra objetivo',pct(otObj,1)+' de ventas','octubre: '+pct(OCT.ot,1)+'; sale de la carga del cuello'],
+   ['Costo de capital / impuesto',fmt(EV.w,1)+'% / '+fmt(EV.t,0)+'%','del panel de EVA'],
+   ['Mantenimiento en la capacidad',MT.inc?'incluido':'no incluido','sección de mantenimiento']
+  ].map(x=>`<div><span>${x[0]}</span><b style="font-size:15px">${x[1]}</b><span>${x[2]}</span></div>`).join('');
+  const RR=yearCalc(1,pPlan,Math.min(1,12/PJ.om),Math.min(1,1/PJ.py));
+  const P5=plan[5], B5=base[5], sumE=a=>a.slice(1).reduce((x,y)=>x+y.eva,0);
+  $('resProy').innerHTML=[
+   ['VAN del plan vs. '+(PJ.base==='I'?'inercia':'statu quo'),'US$ '+fmt(van/1e6,1)+' M','a '+fmt(EV.w,1)+'%, 5 años, después de impuestos'],
+   ['TIR',tirTxt, tir!==null&&tir>2?'altísima: la inversión es chica frente al beneficio':'tasa con VAN = 0'],
+   ['Ritmo al cierre del año 1',`US$ ${fmt(RR.res/1e6,2)} M /año`,RR.res>=5586249.5?'ya supera el nivel de 2010 (5,59 M)':'por debajo de 2010 (5,59 M)'],
+   ['Promedio del año 1',`US$ ${fmt(plan[1].res/1e6,2)} M`,'el año de transición, con la rampa a medio camino'],
+   ['Resultado año 5',`US$ ${fmt(P5.res/1e6,2)} M`,`base: US$ ${fmt(B5.res/1e6,2)} M`],
+   ['Margen año 5',pct(P5.marg,1),`base: ${pct(B5.marg,1)} · 2010: 15,2%`],
+   ['EVA acumulado años 1–5',`US$ ${fmt(sumE(plan)/1e6,1)} M`,`base: US$ ${fmt(sumE(base)/1e6,1)} M`],
+   ['Ventas año 5',`US$ ${fmt(P5.sales/1e6,1)} M`,P5.capped?'tocando el techo de capacidad':'por debajo del techo']
+  ].map((x,i)=>`<div style="${i===0?'border-left:4px solid '+(van>=0?'#7fb08a':'#d9776b'):''}"><span>${x[0]}</span><b style="${i===0?'color:'+(van>=0?'#0a7a1e':'#b42318'):''}">${x[1]}</b><span>${x[2]}</span></div>`).join('');
+  $('kpiVan').innerHTML=`<div class="l">VAN del plan a 5 años</div><div class="v" style="color:${van>=0?'#0a7a1e':'#b42318'}">US$ ${fmt(van/1e6,1)} M</div><div class="d">vs. ${PJ.base==='I'?'inercia':'statu quo'} · TIR ${tirTxt}</div>`;
+  window._pj={plan,iner,sq,van,tir,tirTxt,RR,capLib,u,scrapObj};
+  $('lgBase').textContent=bname;
+  let h='<tr><th></th>'+[0,1,2,3,4,5].map(t=>`<th>${t===0?'2011 real':'Año '+t}</th>`).join('')+'</tr>';
+  const row=(l,a,f)=>`<tr><td>${l}</td>${a.map(f).join('')}</tr>`;
+  h+=row('Ventas plan (M)',plan,x=>`<td>${fmt(x.sales/1e6,1)}${x.capped?' ▲':''}</td>`);
+  h+=row('Resultado plan (M)',plan,x=>`<td style="color:${x.res<0?'#b42318':'inherit'}">${fmt(x.res/1e6,2)}</td>`);
+  h+=row('Margen plan',plan,x=>`<td>${pct(x.marg,1)}</td>`);
+  h+=row('Resultado base (M)',base,x=>`<td style="color:${x.res<0?'#b42318':'#666'}">${fmt(x.res/1e6,2)}</td>`);
+  h+=row('Flujo incremental (M)',fl.map((v,t)=>({v,t})),x=>`<td style="font-weight:600;color:${x.v<0?'#b42318':'#0a7a1e'}">${fmt(x.v/1e6,2)}</td>`);
+  $('tProy').style.fontSize='12px'; $('tProy').innerHTML=h+'<tr><td colspan="7" class="small" style="text-align:left">▲ = las ventas tocan el techo de capacidad. Flujo incremental = (resultado plan − base) × (1 − impuesto); año 0 = inversión.</td></tr>';
+  // chart: inercia, statu quo, plan + área de valor creado + referencia 2010
+  const svg=$('chProy'), W=svg.clientWidth||400, H=240, ml=48, mr=100, mt=12, mb=30, R10=5586249.5446/1e6;
+  const all=[...plan,...iner,...sq].map(x=>x.res/1e6).concat([R10,RR.res/1e6]), lo=Math.min(0,...all)*1.25-(Math.min(...all)<0?0.3:0), hi=Math.max(...all)*1.12;
+  const X=t=>ml+t/5*(W-ml-mr), Y=v=>mt+(hi-v)/(hi-lo)*(H-mt-mb);
+  let g=''; const st=hi-lo>8?2:1;
+  for(let v=Math.ceil(lo/st)*st; v<=hi; v+=st) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===0?'#191919':'#ececec'}" ${v===0?'stroke-dasharray="4 4"':''}/><text x="${ml-6}" y="${Y(v)+4}" font-size="11" fill="#666" text-anchor="end">${fmt(Math.round(v)+0)} M</text>`;
+  [0,1,2,3,4,5].forEach(t=>g+=`<text x="${X(t)}" y="${H-mb+16}" font-size="11" fill="#666" text-anchor="middle">${t===0?'2011':'Año '+t}</text>`);
+  // area between plan and base
+  const pts=a=>a.map(x=>`${X(x.t)},${Y(x.res/1e6)}`);
+  const pos=van>=0;
+  g+=`<polygon points="${pts(plan).join(' ')} ${pts(base).reverse().join(' ')}" fill="${pos?'#7fb08a':'#d9776b'}" fill-opacity=".14"/>`;
+  const mid=4, ym=(Y(plan[mid].res/1e6)+Y(Math.max(base[mid].res,sq[mid].res)/1e6))/2;
+  if(Math.abs(Y(plan[mid].res/1e6)-Y(base[mid].res/1e6))>22) g+=`<text x="${X(mid)}" y="${ym+4}" font-size="11.5" font-weight="700" fill="${pos?'#0a6b18':'#b42318'}" text-anchor="middle">valor ${pos?'creado':'perdido'} vs. ${PJ.base==='I'?'inercia':'statu quo'}: VAN US$ ${fmt(van/1e6,1)} M</text>`;
+  // 2010 reference
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(R10)}" y2="${Y(R10)}" stroke="#d28e05" stroke-width="1.4" stroke-dasharray="2 4"/>`;
+  const line=(a,c,dash,w)=>`<path d="M${pts(a).join(' L')}" fill="none" stroke="${c}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''}/>`+a.map(x=>`<circle cx="${X(x.t)}" cy="${Y(x.res/1e6)}" r="${w>2?4.5:3.5}" fill="${c}" stroke="#fff" stroke-width="2"><title>${x.t===0?'2011':'Año '+x.t}: US$ ${fmt(x.res/1e6,2)} M</title></circle>`).join('');
+  g+=line(iner,'#8c8c8c','',2)+line(sq,'#8c8c8c','6 4',2)+line(plan,'#257de0','',3);
+  g+=`<path d="M${X(1)},${Y(RR.res/1e6)-6} l6,6 l-6,6 l-6,-6 z" fill="#fff" stroke="#1f4e79" stroke-width="2"><title>Ritmo anualizado al cierre del año 1: US$ ${fmt(RR.res/1e6,2)} M</title></path><text x="${X(1)+10}" y="${Y(RR.res/1e6)-8}" font-size="10.5" fill="#1f4e79">ritmo al cierre del año 1: ${fmt(RR.res/1e6,1)} M</text>`;
+  // end labels with collision avoidance
+  const ends=[[plan,'Plan','#1f4e79',700],[sq,'Statu quo','#666',400],[iner,'Inercia','#666',400]].map(([a,l,c,fw])=>({y:Y(a[5].res/1e6),l:l+' '+fmt(a[5].res/1e6,1)+' M',c,fw})).concat([{y:Y(R10),l:'2010: '+fmt(R10,1)+' M',c:'#8a5a00',fw:400}]).sort((p,q)=>p.y-q.y);
+  for(let i=1;i<ends.length;i++) if(ends[i].y-ends[i-1].y<14) ends[i].y=ends[i-1].y+14;
+  ends.forEach(e=>g+=`<text x="${W-mr+6}" y="${e.y+4}" font-size="11" fill="${e.c}" font-weight="${e.fw}">${e.l}</text>`);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML=g;
+  const map={pg:'g',pp:'pp',pr:'pr',pu:'pu',py:'py',pi:'pi',pc:'pc',pk:'pk',om:'om',pm:'pm'};
+  Object.entries(map).forEach(([id,k])=>{ $(id).value=PJ[k]; const v=PJ[k]; $('v_'+id).textContent= id==='pi'||id==='pc'?'US$ '+fmt(v): id==='py'?v+(v>1?' años':' año'): id==='om'?v+' meses': (id==='pp'&&v>0?'+':'')+fmt(v,1)+'%'; });
+  $('pbI').classList.toggle('on',PJ.base==='I'); $('pbS').classList.toggle('on',PJ.base==='S');
+}
+Object.entries({pg:'g',pp:'pp',pr:'pr',pu:'pu',py:'py',pi:'pi',pc:'pc',pk:'pk',om:'om',pm:'pm'}).forEach(([id,k])=>$(id).addEventListener('input',e=>{PJ[k]=parseFloat(e.target.value);calc();}));
+$('pbI').onclick=()=>{PJ.base='I';calc();}; $('pbS').onclick=()=>{PJ.base='S';calc();};
+
+// ---------- Presentación ----------
+let SLIDE=0;
+const C1='#b08a3e', C2='#5f8a6c', MAG='#b08a3e', GOLD='#c9a45c', KRAFT='#f5e4e0', PAPER='#fbfaf7';
+function deck(res,m,bn){
+  if(window._snap){res=window._snap.res;m=window._snap.m;bn=window._snap.bn;}
+  const P=window._snap?window._snap.pj:window._pj; if(!P) return;
+  const u0=window._u0, u=res[bn].u, over=m.piecesIn.imp/m.ship-1, N=10;
+  const cmyk=`<span class="cmyk"><b style="background:#9fb8d6"></b><b style="background:#b08a3e"></b><b style="background:#e6c25e"></b><b style="background:#2e2b36"></b></span>`;
+  const foot=(n)=>`<div class="foot"><span>Bayonne Packaging · Propuesta al directorio</span><span>${n} / ${N}${cmyk}</span></div>`;
+  const E='Plan estratégico corporativo', G='Sistema de gestión integral';
+  const head=(nums,pc,kick,title)=>`<div class="row" style="align-items:center;gap:1.4cqw;flex:none">${nums?`<span class="num" style="--pc:${pc}">${nums}</span>`:''}<div><div class="kick" style="--pc:${pc}">${kick}</div><h2>${title}</h2></div></div>`;
+  const sl=[];
+  // 1 portada + pilares
+  const cv=(i)=>{const p=PILARES[i], c=i?C2:C1, bg=i?'rgba(227,236,228,.85)':'rgba(243,230,194,.85)'; return `<div style="flex:1;background:${bg};border-radius:1.2cqw;padding:1.3cqw 1.8cqw;border-top:.35cqw solid ${c};display:flex;flex-direction:column;justify-content:space-evenly"><div style="font-family:var(--serif);font-size:2.5cqw;line-height:1">${i?'Sistema de gestión <i style="color:#5f8a6c">integral</i>':'Plan estratégico <i style="color:#8a6a2c">corporativo</i>'}</div>${p.items.map(it=>{const n=it.t.split('. ')[0], t=it.t.slice(n.length+2); return `<div style="display:flex;gap:.8cqw;align-items:center;margin:.2cqw 0"><span style="flex:none;display:inline-grid;place-items:center;width:2.6cqw;height:2.6cqw;border-radius:50%;background:${c};color:#fff;font-weight:700;font-size:1.25cqw">${n}</span><span style="font-size:1.6cqw;font-weight:600;line-height:1.2">${t}</span></div>`}).join('')}</div>`};
+  sl.push(`<div class="sl" style="background:linear-gradient(125deg,#f6e3df 0%,#e2eaf3 55%,#e3ece4 100%);color:#2e2b36;padding:4cqw 6cqw 5.5cqw;gap:1.4cqw">
+    <div style="font-size:1.2cqw;letter-spacing:.18em;color:#8a6a2c;font-weight:700">BAYONNE PACKAGING, INC. · PROPUESTA AL DIRECTORIO</div>
+    <h2 style="color:#2e2b36;font-size:4.8cqw;line-height:1;margin:0;white-space:nowrap">De apagar incendios a gestionar <i style="color:#b08a3e">con datos</i></h2>
+    <div style="font-size:1.5cqw;color:#5f5b68">Ocho propuestas en dos pilares para volver a crear valor · John Milliken, VP de Operaciones · Noviembre 2011</div>
+    <div class="row" style="flex:1;gap:1.6cqw;margin-top:.4cqw">${cv(0)}${cv(1)}</div>
+    ${foot(1)}</div>`);
+  // 2 diagnóstico
+  const kp=(l,v,d,c)=>`<div class="box" style="background:${KRAFT};text-align:left"><div class="lab" style="color:#6b5a3e">${l}</div><div class="mid" style="font-size:3.2cqw;font-weight:800;color:${c||'#b42318'}">${v}</div><div class="lab" style="color:#6b5a3e">${d}</div></div>`;
+  const chain=['Precios recortados','Imprenta al 100%','Urgencias y parciales','Setups apurados','Scrap','Reimpresión'];
+  sl.push(`<div class="sl">${head('', MAG,'Diagnóstico','Vendemos más que nunca y <i>ganamos cada vez menos</i>')}
+    <div class="row" style="flex:1">${kp('Ventas ago → oct','+66%','y el resultado cae US$ 626 mil','#2e2b36')}${kp('Resultado de octubre','−7,2%','primer mes en pérdida')}${kp('Margen bruto','27,9% → 9,3%','2009 → octubre 2011')}${kp('Despachos de octubre','21% tarde','30% parciales')}</div>
+    <div style="flex:none"><div class="lab" style="margin-bottom:.8cqw">Un círculo vicioso, no problemas sueltos</div><div style="display:flex;align-items:center;gap:.45cqw;flex-wrap:nowrap">${chain.map((t,i)=>`<span style="background:${i===1?'#b08a3e':'#fff'};color:${i===1?'#fff':'#2e2b36'};border:1px solid ${i===1?'#b08a3e':'#e6dfd3'};border-radius:2cqw;padding:.7cqw 1cqw;font-weight:600;font-size:1.3cqw;white-space:nowrap">${t}</span>${i<chain.length-1?'<span style="color:#b08a3e;font-weight:800">→</span>':'<span style="color:#b08a3e;font-weight:800;font-size:2.2cqw">↺</span>'}`).join('')}</div></div>
+    ${foot(sl.length+1)}</div>`);
+  const pill=(t,c)=>`<span style="display:inline-block;border-radius:2cqw;padding:.5cqw 1.2cqw;background:${c}18;color:${c};font-weight:700;margin:.3cqw .4cqw 0 0">${t}</span>`;
+  // 4 transformación digital
+  const tb=[['Entregas a tiempo','79%','95%'],['Reimpresión por mermas',pct(0.124,1),pct(over,1)],['EVA por pedido','sin medir','todos'],['Carga por estación · hoy imprenta',pct(u0),pct(u)],['OEE por máquina','sin medir','medido']];
+  sl.push(`<div class="sl">${head('1',C1,E,'Bayonne se gestiona <i>con datos</i>')}<div class="row" style="flex:1"><div class="box" style="flex:.55;background:#f6e3df;padding:1.3cqw 1.6cqw"><div class="mid" style="color:#b42318;font-size:2.2cqw">Hoy</div><ul style="margin:.4cqw 0 0 1.8cqw;padding:0;font-size:1.5cqw"><li>Carpetas anotadas a mano</li><li>Programa real: tablero de imanes</li><li>La pérdida de octubre se supo recién al cierre contable</li></ul></div><div class="arrow" style="color:${MAG}">→</div><div class="box" style="flex:1.45;background:#fff;border:.15cqw solid ${C1};padding:1.2cqw 2cqw;gap:.3cqw"><div class="mid" style="color:${C1};font-size:2.3cqw">Mañana</div><ul style="margin:.3cqw 0 0 2cqw;padding:0;font-size:1.7cqw"><li>Único sistema digitalizado, punta a punta</li><li>Decisiones que toma la herramienta con reglas y algoritmos preacordados</li><li>Datos en tiempo real (financieros, operativos y comerciales)</li><li><b>Seguimiento online de cada pedido, también para el cliente</b></li></ul></div></div><div style="flex:none;background:#2e2b36;border-radius:1.2cqw;padding:.9cqw 1.6cqw;color:#fff;margin-bottom:1cqw"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.5cqw"><span style="font-family:var(--serif);font-size:2.2cqw">Tablero online <i style="color:#e6c98a">del directorio</i></span><span style="font-size:1.1cqw;opacity:.7">hoy → meta</span></div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.8cqw">${tb.map(([a,h,m])=>`<div style="background:rgba(255,255,255,.08);border-radius:.8cqw;padding:.5cqw .9cqw"><div style="font-size:1.1cqw;opacity:.75;white-space:nowrap">${a}</div><div style="font-size:1.5cqw;font-weight:700;margin-top:.1cqw;white-space:nowrap"><span style="opacity:.6">${h}</span> → <span style="color:#e6c98a">${m}</span></div></div>`).join('')}</div></div>${foot(sl.length+1)}</div>`);
+  // 5 foco premium (F/O)
+  const fo=(t,c,items)=>`<div class="box" style="background:${c};justify-content:flex-start;gap:.9cqw;padding:1.5cqw 2cqw"><div style="font-family:var(--serif);font-size:2.6cqw;line-height:1">${t}</div>${items.map(([a,b])=>`<div style="font-size:1.6cqw;line-height:1.3"><b>${a}</b> ${b}</div>`).join('')}</div>`;
+  sl.push(`<div class="sl">${head('2',C1,E,'Segmento objetivo: <i>foco premium</i>')}<div class="row" style="flex:1">${fo('<i>Fortalezas</i>','#e3ece4',[['Expertise','en diseños complejos y en el plegado y pegado de piezas complejas'],['Punta a punta,','del diseño con el cliente a la entrega'],['Equipamiento completo:','Heidelberg de 4 y 6 colores, Bobst, plegado y pegado propio'],['Calidad reconocida:','"producto hermoso, impresiones de buenísima calidad"']])}${fo('<i>Oportunidades</i>','#e2eaf3',[['Clientes que pagan por impacto:','promocionales, bebidas de lujo, regalos corporativos'],['Confiabilidad','como diferenciador, con seguimiento online del pedido'],['Exigencias técnicas','(FDA) como barrera de entrada']])}</div><div style="flex:none;background:#2e2b36;color:#fff;border-radius:1.2cqw;padding:1.1cqw 2cqw;font-size:1.9cqw"><span style="font-family:var(--serif);font-size:2.3cqw;color:#e6c98a"><i>Objetivo:</i></span> pedidos más exclusivos y complejos, con márgenes más altos. No competir por precio en volumen.</div><div class="lab" style="flex:none;margin-top:-.8cqw">Por qué: desde 2009 el material pasó de 55% a 65% de las ventas y el margen bruto cayó de 27,9% a 9,3%. El volumen nuevo se ganó bajando precios.</div>${foot(sl.length+1)}</div>`);
+  // 6 SMART
+  const ob=(tag,t,m,w,bg)=>`<div class="box" style="background:${bg||'#fff'};border:1px solid #e6dfd3;padding:.8cqw 1.4cqw;gap:.15cqw;justify-content:center"><div style="font-weight:700;font-size:1.55cqw;line-height:1.2">${t}</div><div style="font-size:1.35cqw;line-height:1.25"><b style="color:#8a6a2c">${m}</b></div><div style="font-size:1.2cqw;color:#6b6676">${w}</div></div>`;
+  sl.push(`<div class="sl" style="gap:1.2cqw">${head('3',C1,E,'Objetivos SMART <i>cross</i> a toda la compañía')}
+   <div style="flex:none"><div class="lab" style="margin-bottom:.4cqw">Para toda la compañía</div><div class="row" style="gap:1.2cqw">${ob('General','El presentismo se computa por uso del sistema, no por fichaje','100% de los puestos cargando según su estándar','3 meses · RR. HH. y Operaciones','#f3e6c2')}${ob('General','Una métrica única de capacidad y productividad','Piezas buenas despachadas por hora de línea: '+fmt(m.ship/(2*H_TURNO)/1000,1)+' mil → '+fmt(m.ship/(2*H_TURNO)*u0/u/1000,1)+' mil (+'+pct(u0/u-1)+')','12 meses · todas las áreas suman o restan','#f3e6c2')}</div></div>
+   <div class="row" style="flex:1;gap:1.2cqw"><div style="flex:1;display:flex;flex-direction:column;gap:.6cqw;margin-bottom:1.2cqw"><div class="lab">Producción</div>${ob('Producción','Rinde de plegado y pegado','90% → 98%','3 meses · Rick Gomes','#e3ece4')}${ob('Producción','Penalización por entregas tarde y paradas por falla','Entregas tarde 21% → ≤ 5% · paradas por falla −50%','6 meses · Sean Quinn y Rick Gomes','#e3ece4')}</div>
+   <div style="flex:1;display:flex;flex-direction:column;gap:.6cqw;margin-bottom:1.2cqw"><div class="lab">Ventas</div>${ob('Ventas','Carga de pedidos con distribución temporal uniforme','Índice de balance 2,2 → ≤ 1,3','Índice = % despachado en los últimos 4 días hábiles ÷ 15% (mes parejo) · despachos de esos días: 33% → 20% · 6 meses · Alex Wascov','#e2eaf3')}${ob('Ventas','Comisión por margen, no por facturación','Comisión variable 100% atada al margen o EVA ⚑','próximo trimestre · Wascov y Rand','#e2eaf3')}</div></div>
+   ${foot(sl.length+1)}</div>`);
+  // 6 contrato
+  const LV2={r:'#d9776b',o:'#e8a27a',y:'#e6c25e',g:'#7fb08a'}, lab2={r:'No',o:'Presidente',y:'Ventas + Op.',g:'Directo'};
+  const mtx=`<table style="width:100%;border-collapse:separate;border-spacing:.4cqw;font-size:1.45cqw"><tr><td></td>${['EVA < 3%','3–6%','6–9%','≥ 9%'].map(t=>`<td style="text-align:center;color:#666;font-weight:700">${t}</td>`).join('')}</tr>${['Carga < 70%','70–80%','> 80%'].map((l,i)=>`<tr><td style="color:#666;font-weight:700;white-space:nowrap">${l}</td>${ROWS[i].map(k=>`<td style="background:${LV2[k]};color:#fff;text-align:center;border-radius:.6cqw;padding:.9cqw .4cqw;font-weight:700">${lab2[k]}</td>`).join('')}</tr>`).join('')}</table>`;
+  sl.push(`<div class="sl" style="gap:1cqw;padding-bottom:6.5cqw">${head('4',C1,E,'Contrato de aceptación <i>entre partes</i>')}<div style="flex:none;font-size:1.7cqw;line-height:1.35;max-width:92%">Ventas y Producción firman un contrato que estandariza las <b>reglas de aceptación y los tiempos de entrega de nuevos pedidos</b>. Las reglas son algoritmos cargados en el sistema: al cargar una oportunidad de venta, el sistema define si el trabajo <b>se acepta directo</b> o <b>entra en aprobación interna</b>.</div><div style="flex:none;border-left:.35cqw solid #b08a3e;padding:.3cqw 0 .3cqw 1.2cqw;font-size:1.7cqw"><span style="font-family:var(--serif);font-size:2.2cqw;color:#8a6a2c"><i>Objetivo:</i></span> sincronizar las áreas, optimizar la línea y evitar errores, fallas y demoras en las entregas.</div><div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 6cqw">${mtx}<div class="lab" style="margin-top:.6cqw;text-align:center">Matriz de aceptación: EVA del pedido vs. carga de la línea de producción</div></div><div style="flex:none;background:#2e2b36;color:#fff;border-radius:1.2cqw;padding:1cqw 2cqw;display:flex;align-items:center;gap:2cqw"><span style="font-family:var(--serif);font-size:2.5cqw;color:#e6c98a;white-space:nowrap"><i>Un pedido, una fecha</i></span><span style="font-size:1.45cqw;opacity:.9">Normativa: cada pedido sale completo en una sola fecha. Si el cliente quiere dos entregas, son dos pedidos.</span></div><div class="lab" style="flex:none;margin-top:-.6cqw">* La fecha de entrega la precalcula el sistema, según la ocupación de las máquinas y los tiempos preacordados.</div>${foot(sl.length+1)}</div>`);
+  // 7 columna vertebral
+  const grp=(t,items,bg,bd)=>`<div style="background:${bg};border-radius:1.1cqw;padding:1cqw 1.4cqw;border-top:.35cqw solid ${bd};display:flex;flex-direction:column;gap:.35cqw;flex:1;justify-content:center"><div style="font-family:var(--serif);font-size:2.1cqw;line-height:1;color:#2e2b36;margin-bottom:.2cqw">${t}</div>${items.map(x=>`<div style="font-size:1.35cqw;line-height:1.25">· ${x}</div>`).join('')}</div>`;
+  sl.push(`<div class="sl" style="gap:1.2cqw">${head('5',C2,G,'El sistema corporativo como <i>columna vertebral</i>')}<div class="row" style="flex:1;gap:1.2cqw;align-items:stretch">
+   <div style="flex:1;display:flex">${grp('<i>Ingesta</i> de datos',['Operarios en las terminales que ya existen, en tiempo real','Stock online','Sensores de calidad en cada estación'],'#fff','#5f8a6c')}</div>
+   <div class="arrow" style="color:${MAG}">→</div>
+   <div style="flex:1.25;display:flex;flex-direction:column;gap:.8cqw">${grp('Control de <i>tiempo</i>',['Cada puesto: operación · falla · mantenimiento · setup · ocio → OEE'],'#e3ece4','#5f8a6c')}${grp('Gestión <i>financiera</i>',['Stock inmovilizado y en proceso · costo del scrap'],'#f3e6c2','#b08a3e')}${grp('Gestión <i>comercial</i>',['Oportunidades y concreción por canal · EVA por pedido','Seguimiento del pedido en la línea, también para el cliente'],'#e2eaf3','#7d98b8')}</div>
+   <div class="arrow" style="color:${MAG}">→</div>
+   <div style="flex:1;display:flex">${grp('Reglas que <i>deciden</i>',['Aceptación por EVA y por carga de la línea','Parada forzada ante falla','Alerta por baja eficiencia del puesto','Buffer y cortes de mantenimiento autoprogramados'],'#2e2b36','#e6c98a').replace('color:#2e2b36;margin','color:#e6c98a;margin').replace('<div style="background:#2e2b36;','<div style="color:#fff;background:#2e2b36;')}</div>
+  </div>${foot(sl.length+1)}</div>`);
+  // 8 cuello: flujo + optimización
+  const dbr=`<svg viewBox="0 0 520 150" style="width:100%"><defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>
+   <g font-family="Inter Tight, sans-serif"><rect x="4" y="62" width="80" height="44" rx="8" fill="#fff" stroke="#bbb"/><text x="44" y="89" text-anchor="middle" font-size="12" font-weight="700" fill="#2e2b36">Entrada</text>
+   <line x1="84" y1="84" x2="104" y2="84" stroke="#999" stroke-width="1.6" marker-end="url(#a3)"/>
+   <rect x="104" y="62" width="84" height="44" rx="8" fill="#fff" stroke="#bbb"/><text x="146" y="89" text-anchor="middle" font-size="12" font-weight="700" fill="#2e2b36">Planchas</text>
+   <line x1="188" y1="84" x2="204" y2="84" stroke="#999" stroke-width="1.6" marker-end="url(#a3)"/>
+   <path d="M206,64 L258,64 L232,104 Z" fill="#c9a45c" fill-opacity=".45" stroke="#c9a45c" stroke-width="1.6"/><text x="232" y="80" text-anchor="middle" font-size="10" font-weight="700" fill="#6b5a3e">8 h</text><text x="232" y="122" text-anchor="middle" font-size="10" font-weight="700" fill="#6b5a3e">BUFFER</text>
+   <line x1="260" y1="84" x2="278" y2="84" stroke="#999" stroke-width="1.6" marker-end="url(#a3)"/>
+   <rect x="278" y="56" width="104" height="56" rx="8" fill="#b08a3e"/><text x="330" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Imprenta</text><text x="330" y="99" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">TAMBOR</text>
+   <line x1="382" y1="84" x2="398" y2="84" stroke="#999" stroke-width="1.6" marker-end="url(#a3)"/>
+   <rect x="398" y="62" width="54" height="44" rx="8" fill="#fff" stroke="#bbb"/><text x="425" y="89" text-anchor="middle" font-size="11" fill="#2e2b36">Bobst</text>
+   <line x1="452" y1="84" x2="464" y2="84" stroke="#999" stroke-width="1.6" marker-end="url(#a3)"/>
+   <rect x="464" y="62" width="50" height="44" rx="8" fill="#fff" stroke="#bbb"/><text x="489" y="89" text-anchor="middle" font-size="11" fill="#2e2b36">PyP</text>
+   <path d="M330,56 C330,6 44,6 44,60" fill="none" stroke="#b08a3e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a3)"/><text x="190" y="20" text-anchor="middle" font-size="11" fill="#8a6a2c" font-weight="700">CUERDA: entra trabajo al ritmo de la imprenta</text></g></svg>`;
+  sl.push(`<div class="sl"><div style="flex:none"><div class="kick" style="--pc:${C2}">${G}</div><h2 style="font-size:2.9cqw;display:flex;align-items:center;gap:1cqw;flex-wrap:nowrap;white-space:nowrap"><span class="num" style="--pc:${C2};min-width:3.4cqw;height:3.4cqw;font-size:1.6cqw;font-family:var(--sans)">6</span>Flujo sincronizado con el <i>cuello de botella</i><span style="color:#c9a45c;margin:0 .6cqw">//</span><span class="num" style="--pc:${C2};min-width:3.4cqw;height:3.4cqw;font-size:1.6cqw;font-family:var(--sans)">7</span>Optimización <i>operativa</i></h2></div><div class="row" style="flex:1"><div style="flex:1.35;display:flex;flex-direction:column;justify-content:center;gap:1cqw"><div class="lab">Flujo sincronizado: tambor, buffer y cuerda</div>${dbr}</div><div style="flex:1;display:flex;flex-direction:column;gap:.8cqw"><div class="box" style="background:${KRAFT};text-align:center;flex:none;padding:1cqw"><div class="lab" style="color:#6b5a3e">Utilización de la imprenta</div><div class="big" style="color:${C2};font-size:4cqw;white-space:nowrap">${pct(u0)} → ${pct(u)}</div><div class="lab" style="color:#6b5a3e">sin invertir en máquinas</div></div><div class="box" style="flex:1;background:#fff;border:1px solid #e6dfd3;border-left:.4cqw solid ${C2};padding:1cqw 1.5cqw;gap:.45cqw;justify-content:center"><div style="font-family:var(--serif);font-size:2cqw;line-height:1">Suben la <i style="color:#8a6a2c">eficiencia</i> de las máquinas</div><div style="font-size:1.3cqw;line-height:1.3"><b>SMED:</b> pasar al setup <b>externo</b> todo lo que se puede preparar con la máquina andando; solo queda como <b>interno</b> lo que exige pararla</div><div style="font-size:1.3cqw"><b>Procedimientos de setup</b> por producto</div><div style="font-size:1.3cqw"><b>Base de conocimiento digitalizada</b> por pedido (además de la carpeta)</div><div style="font-size:1.3cqw"><b>Mantenimiento preventivo</b> programado</div></div><div class="lab" style="flex:none">Sobreimpresión por scrap: ${pct(0.124,1)} → ${pct(over,1)} (lo que se imprime de más para reponer piezas perdidas aguas abajo)</div></div></div>${foot(sl.length+1)}</div>`);
+  // 9 calidad
+  const hz=(when,t,b,bg)=>`<div class="box" style="background:${bg};justify-content:center;gap:.7cqw;padding:1.6cqw 1.9cqw"><div style="font-size:1.1cqw;letter-spacing:.14em;text-transform:uppercase;color:#8a6a2c;font-weight:700">${when}</div><div style="font-family:var(--serif);font-size:2.4cqw;line-height:1.05">${t}</div><div style="font-size:1.6cqw;line-height:1.4">${b}</div></div>`;
+  sl.push(`<div class="sl">${head('8',C2,G,'Calidad <i>en el origen</i>')}<div class="row" style="flex:1;gap:1.2cqw">${hz('Corto plazo','Cuerda <i>andon</i> en la línea','Cualquier operario que ve algo fuera de lo normal tira de la cuerda y da la alerta. Con una inversión mínima, <b>todos los operarios pasan a ser colaboradores de Calidad</b>.','#e3ece4')}<div class="arrow" style="color:${MAG}">+</div>${hz('Mientras tanto','Muestreo <i>×10</i>','Con el personal actual, de <b>2 a 20 muestras por hora</b>, para que las fallas no lleguen al cliente.','#f3e6c2')}<div class="arrow" style="color:${MAG}">→</div>${hz('Mediano y largo plazo','Control <i>automático</i> en línea','Sensores, cámaras y automatismos: más muestreo y <b>aviso inmediato del puesto que falla</b>.','#e2eaf3')}</div><div class="lab" style="flex:none">Hoy: 2 piezas revisadas por hora de ~25.000 producidas · octubre: 6% de scrap por adhesivo y 1% de rechazos de clientes.</div>${foot(sl.length+1)}</div>`);
+  // 10 económico
+  const W=640,H=230,ml=44,mr=110,mt=12,mb=28,R10=5.586, pl=P.plan, bs=P.iner, sq=P.sq;
+  const all=[...pl,...bs,...sq].map(x=>x.res/1e6).concat([R10]), lo=Math.min(0,...all)*1.25-0.3, hi=Math.max(...all)*1.12;
+  const X=t=>ml+t/5*(W-ml-mr), Y=v=>mt+(hi-v)/(hi-lo)*(H-mt-mb), pts=a=>a.map(x=>`${X(x.t)},${Y(x.res/1e6)}`);
+  let g=`<g font-family="Inter Tight, sans-serif"><polygon points="${pts(pl).join(' ')} ${pts(bs).reverse().join(' ')}" fill="#7fb08a" fill-opacity=".18"/>`;
+  for(let v=Math.ceil(lo/2)*2; v<=hi; v+=2) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===0?'#2e2b36':'#e7e1d4'}"/><text x="${ml-5}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#6b6255">${fmt(Math.round(v)+0)}</text>`;
+  [0,1,2,3,4,5].forEach(t=>g+=`<text x="${X(t)}" y="${H-8}" font-size="11" text-anchor="middle" fill="#6b6255">${t?'Año '+t:'2011'}</text>`);
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(R10)}" y2="${Y(R10)}" stroke="#c9a45c" stroke-width="1.5" stroke-dasharray="2 4"/>`;
+  const ln=(a,c,d,w)=>`<path d="M${pts(a).join(' L')}" fill="none" stroke="${c}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''}/>`;
+  g+=ln(bs,'#9a9387','',2)+ln(sq,'#9a9387','6 4',2)+ln(pl,'#b08a3e','',3.5);
+  const ends=[[Y(pl[5].res/1e6),'Plan '+fmt(pl[5].res/1e6,1)+' M','#8a6a2c',800],[Y(sq[5].res/1e6),'Statu quo '+fmt(sq[5].res/1e6,1),'#6b6255',400],[Y(bs[5].res/1e6),'Inercia '+fmt(bs[5].res/1e6,1),'#6b6255',400],[Y(R10),'2010: 5,6','#8a6d2f',400]].sort((a,b)=>a[0]-b[0]);
+  for(let i=1;i<ends.length;i++) if(ends[i][0]-ends[i-1][0]<14) ends[i][0]=ends[i-1][0]+14;
+  ends.forEach(e=>g+=`<text x="${W-mr+6}" y="${e[0]+4}" font-size="11.5" fill="${e[2]}" font-weight="${e[3]}">${e[1]}</text>`);
+  g+='</g>';
+  sl.push(`<div class="sl">${head('',GOLD,'Impacto económico','Supera el nivel de 2010 <i>al cierre del primer año</i>')}<div class="row" style="flex:1;gap:2cqw"><div style="flex:1.7;background:#fff;border-radius:1.2cqw;padding:1cqw"><svg viewBox="0 0 ${W} ${H}" style="width:100%">${g}</svg><div class="lab">Resultado antes de impuestos (US$ M). Área: valor creado frente a inercia.</div></div><div style="flex:1;display:flex;flex-direction:column;gap:1cqw">${[['VAN del plan (5 años)','US$ '+fmt(P.van/1e6,1)+' M',MAG],['Ritmo al cierre del año 1','US$ '+fmt(P.RR.res/1e6,1)+' M',C1],['Margen al año 5',pct(pl[5].marg,1),C1],['Inversión inicial','US$ '+fmt(PJ.pi/1000)+' mil',C1]].map(([a,b,c])=>`<div class="box" style="padding:1.1cqw 1.4cqw"><div class="lab">${a}</div><div class="mid" style="color:${c};font-weight:800">${b}</div></div>`).join('')}</div></div>${foot(sl.length+1)}</div>`);
+  $('stage').innerHTML=sl.join('');
+  showSlide(SLIDE);
+}
+function showSlide(i){
+  const all=document.querySelectorAll('#stage .sl'); if(!all.length) return;
+  SLIDE=Math.max(0,Math.min(all.length-1,i));
+  all.forEach((e,k)=>e.classList.toggle('on',k===SLIDE));
+  $('dCount').textContent=`${SLIDE+1} de ${all.length}`;
+  $('dDots').innerHTML=[...all].map((_,k)=>`<span class="${k===SLIDE?'on':''}" onclick="showSlide(${k})" title="Slide ${k+1}"></span>`).join('');
+}
+$('dPrev').onclick=()=>showSlide(SLIDE-1); $('dNext').onclick=()=>showSlide(SLIDE+1);
+$('dFull').onclick=()=>{ try{ const st=$('stage'); (st.requestFullscreen||st.webkitRequestFullscreen).call(st); }catch(e){} };
+addEventListener('keydown',e=>{ const t=e.target.tagName; if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA') return; const r=$('deck').getBoundingClientRect(); const inView=r.top<innerHeight&&r.bottom>0; if(!inView&&!document.fullscreenElement) return; if(e.key==='ArrowRight'){showSlide(SLIDE+1);e.preventDefault();} if(e.key==='ArrowLeft'){showSlide(SLIDE-1);e.preventDefault();} });
+applyPreset('std'); applyPreset('mejora');
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" onload="texAll()" onerror="texFallback()"></script>
+</body>
+</html>
